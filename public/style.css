@@ -223,11 +223,11 @@ body { background: radial-gradient(120% 70% at 50% 0, #1c2f63 0, #101a36 60%) fi
 .rear { overflow-y: auto; } .ranks .pow { min-width: 40px; }
 /* locations: a picture fills the space, an emblem sits behind the text */
 .emblem { position: absolute; left: 50%; top: 50%; width: 84%; height: 84%; transform: translate(-50%, -50%); object-fit: contain; opacity: .34; } .emblem.inv { filter: invert(1) brightness(1.6); opacity: .3; } .favPick .emblem { opacity: .95; width: 80%; height: 80%; } .stage svg { opacity: .2; padding: 10px; }
-.scene { object-position: center; transform: none; } .stage b, .stage span { text-shadow: 0 1px 3px #000, 0 0 5px #0009; }
+.stage b, .stage span { text-shadow: 0 1px 3px #000, 0 0 5px #0009; }
 /* home buttons */
-.tileArt { opacity: .8; left: 42%; -webkit-mask: linear-gradient(90deg, #0000 0, #000 45%); mask: linear-gradient(90deg, #0000 0, #000 45%); } .tileArt img { position: absolute; inset: 0; left: 0; top: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; transform: none; } .tile b, .tile span { text-shadow: 0 1px 4px #000a; }
-@media (min-width: 800px) { .tileArt { left: 0; -webkit-mask: linear-gradient(#000 45%, #0002 82%); mask: linear-gradient(#000 45%, #0002 82%); } .tileArt img { left: 0; top: 0; height: 100%; transform: none; } }
+.tileArt { opacity: .8; left: 42%; -webkit-mask: linear-gradient(90deg, #0000 0, #000 45%); mask: linear-gradient(90deg, #0000 0, #000 45%); } .tileArt img { position: absolute; inset: 0; left: 0; top: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: var(--bp); transform-origin: var(--bp); transform: scale(var(--bz)); } .tile b, .tile span { text-shadow: 0 1px 4px #000a; }
+@media (min-width: 800px) { .tileArt { left: 0; -webkit-mask: linear-gradient(#000 45%, #0002 82%); mask: linear-gradient(#000 45%, #0002 82%); } .tileArt img { left: 0; top: 0; height: 100%; object-position: var(--dp); transform-origin: var(--dp); transform: scale(var(--dz)); } }
 .hc.no .art, .pool .card.in .art { filter: grayscale(.85) brightness(.5); } .pool .card.in .art { filter: brightness(.55); }
 @media (max-width: 799px) { .title { background-size: auto 112px; background-position: right 12px bottom 6px; } .title p { max-width: 24ch; } }
-.art.sprite { background: radial-gradient(circle at 50% 45%, #ffffff5e, #fff0 72%); } .art.sprite img { object-fit: contain; object-position: 50% 100%; padding: 5px 4px 1px; filter: drop-shadow(0 0 2px #fff9); } .front .art.sprite img { padding: 54px 16px 10px; }
+.art.sprite { container-type: size; background: radial-gradient(circle at 50% 45%, #ffffff5e, #fff0 72%); } .art.sprite img { inset: auto; object-fit: contain; object-position: center; transform: translate(-50%, -50%); filter: drop-shadow(0 0 2px #fff9); }
 .stage .scene, .favRow .scene { filter: brightness(.4); }

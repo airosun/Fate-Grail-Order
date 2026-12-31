@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fate/Grail Order framing studio</title>
+<meta name="claude:search" content="A framing studio for the Fate/Grail Order card game. Pick a servant, summon or location, then drag, pinch or zoom its picture to set how it sits on the small card, the full card and the home screen buttons, with live previews at the sizes the game uses. Changes save by themselves. Also known as a sprite framing studio, portrait studio or card art cropper.">
+<style>
+@font-face{font-family:PO;font-weight:800;src:url(fonts/cinzel-latin-800-normal.woff2)}
+@font-face{font-family:BC;font-weight:700;src:url(fonts/barlow-condensed-latin-700-normal.woff2)}
+@font-face{font-family:BC;font-weight:800;src:url(fonts/barlow-condensed-latin-800-normal.woff2)}
+@font-face{font-family:B;font-weight:500;src:url(fonts/barlow-latin-500-normal.woff2)}
+@font-face{font-family:B;font-weight:700;src:url(fonts/barlow-latin-700-normal.woff2)}
+:root{--bg:#101a36;--deep:#080e20;--panel:#1d2c56;--line:#4463a4;--text:#f1f5ff;--soft:#b6c5e8;--gold:#e4bb52;--ink:#15110a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--text);font:500 16px/1.45 B,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{border:0;background:var(--panel);border-radius:6px;min-height:44px;padding:8px 14px;font:700 18px/1.1 BC,sans-serif;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}:focus-visible{outline:3px solid #ffe3a0;outline-offset:2px}
+.go{background:var(--gold);color:var(--ink)}h1,h2,p{margin:0}h1{font:800 25px/1.05 PO,BC,sans-serif}h2{font:800 22px/1 BC,sans-serif}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between;margin-bottom:14px}#save{font-size:15px;color:var(--soft)}
+.ed{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.who{display:flex;align-items:center;gap:8px;margin-bottom:12px}.who div{flex:1;text-align:center}.who b{display:block;font:800 26px/1.05 BC,sans-serif}.who span{font-size:14px;color:var(--soft)}.who button{width:48px;padding:0;display:grid;place-items:center}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:14px}.seg button{font-size:19px;padding:8px 6px}.seg button[hidden]{display:none}.seg [aria-pressed=true]{background:var(--gold);color:var(--ink)}
+#stage{background:var(--deep);border-radius:10px;padding:18px;display:grid;place-items:center;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#stage:active{cursor:grabbing}
+.hint{font-size:14px;color:var(--soft);margin-top:8px;text-align:center}
+.zoom{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:10px;align-items:center;margin:14px 0 10px}.zoom button{padding:0;font-size:26px}input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.row button{padding:0;display:grid;place-items:center}.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.prev{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;margin-top:12px}.prev figure{margin:0}.prev figcaption{font-size:14px;color:var(--soft);margin-top:6px}
+.done{background:var(--deep);border-radius:10px;padding:14px;margin-top:20px}.done p{color:var(--soft);margin:6px 0 12px;font-size:15px}
+@media(min-width:860px){.ed{grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:32px}.edL{position:sticky;top:12px;align-self:start}}
+/* the card itself, copied from the game */
+.card{position:relative;border-radius:6px;overflow:hidden;background:var(--c);display:block;text-align:left;box-shadow:inset 0 0 0 2px #0003;width:var(--w);height:var(--h)}
+.card::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px var(--rim,#7d8db8);pointer-events:none;z-index:2}.m-gold{--rim:#e4bb52}.m-silver{--rim:#c9d3e6}.m-bronze{--rim:#c07a48}.m-black{--rim:#5c5870}
+.art{position:absolute;inset:0 0 var(--strip);overflow:hidden;pointer-events:none}.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.art.sprite{container-type:size;background:radial-gradient(circle at 50% 45%,#ffffff5e,#fff0 72%)}.art.sprite img{inset:auto;object-fit:contain;filter:drop-shadow(0 0 2px #fff9)}
+.cls{position:absolute;left:3px;bottom:calc(var(--strip) + 3px);width:calc(var(--strip)*1.45);height:calc(var(--strip)*1.45);z-index:1;pointer-events:none;filter:drop-shadow(0 1px 2px #000a)}.cls.silver{filter:grayscale(1) brightness(1.18)}.cls.bronze{filter:hue-rotate(-18deg) saturate(1.1) brightness(.82)}.cls.black{filter:grayscale(1) brightness(.55)}
+.nm{position:absolute;left:0;right:0;bottom:0;height:var(--strip);display:grid;place-items:center;font:700 calc(var(--strip)*.72)/1 BC,sans-serif;background:var(--deep);white-space:nowrap;overflow:hidden}
+.cost,.pow{position:absolute;top:0;min-width:calc(var(--strip)*1.3);height:calc(var(--strip)*1.36);padding:0 calc(var(--strip)*.28);display:grid;place-items:center;font:800 calc(var(--strip)*1.12)/1 BC,sans-serif}.cost{left:0;background:var(--gold);color:var(--ink);border-radius:0 0 6px 0}.pow{right:0;border-radius:0 0 0 6px}
+.r-e{background:#4a5270}.r-d{background:#2f6b52}.r-c{background:#2a5c9c}.r-b{background:#6b3f9c}.r-a{background:#a02c40}.r-ex{background:linear-gradient(120deg,#a87a14,#c8492c)}.pow,.cost{z-index:3}
+/* a location, copied from the game */
+.loc{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;text-align:center;overflow:hidden;width:var(--w);height:var(--h);padding:0 5px;color:#fff;border-radius:4px;background:var(--deep)}
+.loc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.4)}.loc.plain img{filter:none}.loc.m{box-shadow:0 0 0 3px #ffcf5a}
+.loc b{position:relative;font:800 var(--t)/1 BC,sans-serif}.loc span{position:relative;font:500 calc(var(--t)*.7)/1.2 B,sans-serif}.loc b,.loc span{text-shadow:0 1px 3px #000,0 0 6px #000}
+/* a home screen button, copied from the game: --u is one game pixel */
+.tile{position:relative;display:flex;flex-direction:column;overflow:hidden;color:#fff;background:var(--c);width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u))}
+.tile.b{justify-content:center;padding:calc(20*var(--u)) calc(20*var(--u)) 0;clip-path:polygon(0 calc(26*var(--u)),100% 0,100% 100%,0 100%)}
+.tile.d{justify-content:flex-end;padding:0 calc(60*var(--u)) calc(26*var(--u));clip-path:polygon(calc(46*var(--u)) 0,100% 0,calc(100% - 46*var(--u)) 100%,0 100%)}
+.tile b{position:relative;font:800 calc(34*var(--u))/1 BC,sans-serif}.tile span{position:relative;font:500 calc(16*var(--u))/1.25 B,sans-serif;margin-top:calc(4*var(--u))}.tile.b b{max-width:62%}.tile.b span{max-width:19ch}
+.tile i{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:.8}.tile.b i{left:42%;-webkit-mask:linear-gradient(90deg,#0000 0,#000 45%);mask:linear-gradient(90deg,#0000 0,#000 45%)}.tile.d i{-webkit-mask:linear-gradient(#000 45%,#0002 82%);mask:linear-gradient(#000 45%,#0002 82%)}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.tile b,.tile span{text-shadow:0 1px 4px #000a}
+.prev.col{flex-direction:column;align-items:stretch;gap:12px}.prev.col .tile.b{max-width:100%}
+#light{display:block;margin:10px auto 0}#light[hidden]{display:none}
+</style>
+<div class="wrap">
+<header><h1>Framing studio</h1><span id="save" role="status">Loading</span></header>
+<div class="ed">
+  <section class="edL" aria-label="Editor">
+    <div class="who"><button id="prev" aria-label="Previous card"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><b id="name">&nbsp;</b><span id="pos">&nbsp;</span></div><button id="next" aria-label="Next card"><svg class="ico" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div class="seg"><button id="vs" aria-pressed="true">Small card</button><button id="vf" aria-pressed="false">Full card</button><button id="vb" aria-pressed="false">Home button, phone</button><button id="vd" aria-pressed="false">Home button, computer</button></div>
+    <div id="stage"></div>
+    <p class="hint">Drag to move. Pinch or scroll to zoom.</p>
+    <button id="light" hidden aria-pressed="false">Show Without Text</button>
+    <div class="zoom"><button id="zo" aria-label="Zoom out">−</button><input id="z" type="range" min="0" max="1000" aria-label="Zoom"><button id="zi" aria-label="Zoom in">+</button></div>
+    <div class="row"><button data-n="-1,0" aria-label="Nudge left"><svg class="ico" viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg></button><button data-n="1,0" aria-label="Nudge right"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button><button data-n="0,-1" aria-label="Nudge up"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg></button><button data-n="0,1" aria-label="Nudge down"><svg class="ico" viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></svg></button></div>
+    <div class="acts"><button id="undo">Undo</button><button id="reset">Back to original</button><button id="same">Copy to full card</button></div>
+  </section>
+  <section aria-label="Previews and cards">
+    <h2>How it looks in the game</h2><div class="prev" id="previews"></div>
+    <div class="done"><h2>Finished?</h2><p id="how">Your changes save here by themselves. Tell Claude in the chat that you're done, and it will put them in the game.</p><button id="copy">Copy all framing as text</button></div>
+    <style>
+    #chips{display:flex;gap:6px;overflow-x:auto;padding:4px 4px 8px;margin:22px -4px 6px}#chips button{flex:none;font-size:17px;min-height:42px;padding:4px 13px}#chips [aria-pressed=true]{background:var(--gold);color:var(--ink)}
+    #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:12px}#grid button{padding:0;background:none;border-radius:6px;position:relative;min-height:0}#grid .loc{--w:100%;--h:auto;aspect-ratio:5/6.4;--t:17px}#grid .on .loc{box-shadow:0 0 0 4px var(--gold)}#grid .card{--w:100%;--h:auto;aspect-ratio:5/6.4;--strip:18px}#grid .on .card{box-shadow:0 0 0 4px var(--gold)}#grid .ed1::after{content:'Edited';position:absolute;left:0;right:0;bottom:18px;background:#080e20e0;color:#ffe3a0;font:700 14px/1.4 BC,sans-serif;text-align:center}
+    </style>
+    <div id="chips"></div><div id="grid"></div>
+  </section>
+</div>
+</div>
+<script>{
+const $ = i => document.getElementById(i);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const FILTERS = ['All', 'Edited', 'Destroy', 'Discard', 'Ongoing', 'On Reveal', 'Swarm', 'Weaken', 'Control', 'Ramp', 'Move', 'Summons', 'Locations'];
+let cards = [], at = 0, view = 's', filter = 'All', bare = false, db = null, edits = {}, undo = [], ratio = {};
+const saved = {}, queue = {}, busy = {}, touched = {};   // touched = changed here since the page opened, so a late load never overwrites it
+const cur = () => cards[at], good = f => f && ['s', 'f'].every(k => Array.isArray(f[k]) && f[k].length === 3 && f[k].every(Number.isFinite));
+const KEYS = ['s', 'f', 'b', 'd'], isBtn = v => v === 'b' || v === 'd';   // small card, full card, home button on a phone, home button on a computer
+const own = c => edits[c.id] || { s: c.frame.s, f: c.frame.f };   // what gets saved: button framing only once it has been changed
+const tidy = f => Object.fromEntries(KEYS.filter(k => Array.isArray(f[k]) && f[k].length === 3 && f[k].every(Number.isFinite)).map(k => [k, [...f[k]]]));
+const frame = c => ({ ...c.frame, ...edits[c.id] });
+const free = (c, v) => !!c.sprite;   // summons are cut-outs that can go anywhere; every other picture always fills its frame
+const src = (c, v) => c.sprite || c.stage ? c.img : v === 's' ? c.img : c.full;   // small cards use the portrait, everything else the full art
+const css = (f, c) => c.sprite ? `left:${f[0]}%;top:${f[1]}%;width:${f[2]}cqmin;height:${f[2]}cqmin;transform:translate(-50%,-50%)` : `object-position:${f[0]}% ${f[1]}%;transform:scale(${f[2] / 100});transform-origin:${f[0]}% ${f[1]}%`;
+const same = (a, b) => JSON.stringify(KEYS.map(k => a[k])) === JSON.stringify(KEYS.map(k => b[k])), edited = c => !same(frame(c), c.frame);
+const TILES = [['Play the CPU', 'Test a Party right away', '#b0364c', 221, 526], ['Play a Friend', 'Share a 4-letter room code', '#24508f', 190, 446], ['Servants and Parties', 'See every servant, build a Party of 12', '#5a3f8c', 190, 446]];
+const tile = (c, v, n, u) => { const t = TILES[n]; return `<div class="tile ${v}" style="--c:${t[2]};--u:${u};--w:${v === 'b' ? 390 : t[4]};--h:${v === 'b' ? t[3] : 440}"><i><img data-id="${c.id}" data-v="${v}" src="img/${src(c, v)}" alt="" draggable="false" style="${css(frame(c)[v], c)}"></i><b>${t[0]}</b><span>${t[1]}</span></div>`; };
+function face(c, v, size, o = {}) {
+  if (c.stage) return `<span class="loc ${c.mission ? 'm' : ''} ${o.bare ? 'plain' : ''}" style="${size || ''}"><img data-id="${c.id}" data-v="${v}" src="img/${c.img}" alt="" draggable="false" style="${css(frame(c)[v], c)}">${o.bare ? '' : `<b>${esc(c.name)}</b>${o.short ? '' : `<span>${esc(c.text)}</span>`}`}</span>`;
+  return `<span class="card m-${c.metal}" style="--c:${c.color};${size || ''}"><span class="art ${c.sprite ? 'sprite' : ''}"><img data-id="${c.id}" data-v="${v}" src="img/${src(c, v)}" alt="" draggable="false" style="${css(frame(c)[v], c)}"></span>${c.cost === null ? '' : `<span class="cost">${c.cost}</span>`}<span class="pow r-${c.rank}">${c.power}</span>${c.cls ? `<img class="cls ${c.metal}" src="img/cls-${c.cls}.webp" alt="">` : ''}<span class="nm">${esc(v === 'f' ? c.name : c.short)}</span></span>`;
+}
+const size = (w, h, s) => `--w:${w}px;--h:${h}px;--strip:${s}px`;
+const box2 = (w, h, t) => `--w:${w}px;--h:${h}px;--t:${t}px`, PRE2 = [['s', 'On a phone', 119, 156, 17], ['f', 'On a computer', 243, 160, 21], ['f', 'In the Party builder', 116, 84, 18, 1]];
+const PRE = [['s', 'Hand and lists', 96, 126, 18], ['s', 'Board on a phone', 54, 82, 16], ['s', 'Board on a computer', 114, 86, 19], ['f', 'Full card', 170, 238, 26]];
+
+function drawEditor() {
+  const c = cur(); if (isBtn(view) && c.kind !== 'Cards') view = view === 'b' ? 's' : 'f'; const v = view; $('name').textContent = c.name; $('pos').textContent = `${at + 1} of ${cards.length}, ${c.style || c.kind}${c.file ? `, ${c.file}` : ''}`;
+  $('vs').setAttribute('aria-pressed', v === 's'); $('vf').setAttribute('aria-pressed', v === 'f'); for (const k of ['b', 'd']) { $('v' + k).setAttribute('aria-pressed', v === k); $('v' + k).hidden = c.kind !== 'Cards'; }
+  const names = c.stage ? ['On a phone', 'On a computer'] : ['Small card', 'Full card']; $('vs').textContent = names[0]; $('vf').textContent = names[1];
+  $('same').textContent = `Copy to ${isBtn(v) ? (v === 'b' ? 'computer' : 'phone') : c.stage ? (v === 's' ? 'computer' : 'phone') : v === 's' ? 'full card' : 'small card'}`; $('same').hidden = !c.stage && !c.sprite && !isBtn(v); $('light').hidden = !c.stage; $('light').textContent = bare ? 'Show With Text' : 'Show Without Text';
+  const wide = $('stage').clientWidth - 36, U = v === 'b' ? Math.min(1.1, wide / 390) : Math.min(.9, wide / 446);
+  $('stage').innerHTML = isBtn(v) ? tile(c, v, 1, U + 'px') : c.stage ? face(c, v, v === 's' ? box2(236, 312, 34) : `--w:100%;--h:auto;aspect-ratio:238/160;--t:30px`, { bare }) : face(c, v, v === 's' ? size(250, 320, 41) : size(250, 350, 39));
+  $('previews').className = v === 'b' ? 'prev col' : 'prev';
+  $('previews').innerHTML = isBtn(v) ? [0, 1, 2].map(n => tile(c, v, n, v === 'b' ? '.8px' : '.42px')).join('') : c.stage ? PRE2.map(p => `<figure>${face(c, p[0], box2(p[2], p[3], p[4]), { short: p[5] })}<figcaption>${p[1]}</figcaption></figure>`).join('') : PRE.map(p => `<figure>${face(c, p[0], size(p[2], p[3], p[4]))}<figcaption>${p[1]}</figcaption></figure>`).join(''); knobs();
+}
+const range = () => cur().sprite ? [20, 400] : [100, 600], toKnob = z => { const Z = range(); return Math.round(1000 * Math.log(z / Z[0]) / Math.log(Z[1] / Z[0])); }, fromKnob = k => { const Z = range(); return Z[0] * (Z[1] / Z[0]) ** (k / 1000); };
+function knobs() { const c = cur(); $('z').value = toKnob(frame(c)[view][2]); $('undo').disabled = !undo.length; $('reset').disabled = !edited(c); }
+function drawGrid() {
+  $('chips').innerHTML = FILTERS.map(f => `<button data-f="${f}" aria-pressed="${f === filter}">${f}</button>`).join('');
+  const l = cards.filter(c => filter === 'All' || (filter === 'Edited' ? edited(c) : c.style === filter && c.kind === 'Cards' || c.kind === filter));
+  $('grid').innerHTML = l.map(c => `<button data-id="${c.id}" class="${c === cur() ? 'on' : ''} ${edited(c) ? 'ed1' : ''}" aria-label="${esc(c.name)}">${face(c, 's', '', { short: 1 }).replace('<img ', '<img loading="lazy" ')}</button>`).join('') || '<p style="grid-column:1/-1">Nothing has been edited yet.</p>';
+}
+function paint(c) {   // move pictures in place, without redrawing anything
+  document.querySelectorAll(`img[data-id="${c.id}"]`).forEach(e => { e.style.cssText = css(frame(c)[e.dataset.v], c); });
+  const b = document.querySelector(`#grid button[data-id="${c.id}"]`); if (b) b.classList.toggle('ed1', edited(c)); if (c === cur()) knobs();
+}
+const r1 = n => Math.round(n * 10) / 10, clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+function mark() { const c = cur(), f = own(c); undo.push([c.id, f]); if (undo.length > 100) undo.shift(); }
+function put(c, f) { edits[c.id] = f; touched[c.id] = 1; paint(c); save(c.id); }
+function set(x, y, z) { const c = cur(); z = clamp(z, ...range()); put(c, { ...own(c), [view]: [r1(clamp(x, ...(c.sprite ? [-50, 150] : [0, 100]))), r1(clamp(y, ...(c.sprite ? [-50, 150] : [0, 100]))), r1(z)] }); }
+// a picture that fills its frame: how far the picture sticks out past the window, in window widths and heights
+function slack(z) { const i = $('stage').querySelector('img[data-id]'), e = i.parentElement, w = e.clientWidth, h = e.clientHeight, k = Math.max(w / i.naturalWidth, h / i.naturalHeight) * z / 100; return { w, h, x: i.naturalWidth * k - w, y: i.naturalHeight * k - h }; }
+function zoomTo(z) {
+  const [x, y, o] = frame(cur())[view]; z = clamp(z, ...range());
+  if (!cur().sprite) { const a = slack(o), b = slack(z), go = (p, s, t, n) => t < .5 ? p : ((p / 100 * s + n / 2) / (s + n) * (t + n) - n / 2) / t * 100; return set(go(x, a.x, b.x, a.w), go(y, a.y, b.y, a.h), z); }
+  set(50 - (50 - x) / o * z, 50 - (50 - y) / o * z, z); }   // keeps the middle of the window still
+function shift(dx, dy) {
+  const [x, y, z] = frame(cur())[view]; if (!cur().sprite) { const s = slack(z); return set(s.x > .5 ? x - dx / s.x * 100 : x, s.y > .5 ? y - dy / s.y * 100 : y, z); }
+  const b = $('stage').querySelector('.art'); set(x + dx / b.clientWidth * 100, y + dy / b.clientHeight * 100, z); }
+
+// ---- saving: one document per card, one write at a time
+const say = t => { $('save').textContent = t; };
+let wait = {};
+function save(id) { try { localStorage.setItem('fgo-frames', JSON.stringify(edits)); } catch {} if (!db) return; say('Saving'); queue[id] = 1; clearTimeout(wait[id]); wait[id] = setTimeout(() => flush(id), 450); }
+async function flush(id) {
+  if (busy[id]) return; busy[id] = 1; let ok = true;
+  while (queue[id]) { delete queue[id]; const f = edits[id]; try { await db.doc('frames/' + id).set(tidy(f)); } catch (e) { ok = false; break; } }
+  busy[id] = 0; if (!ok) { say('Couldn’t save. Trying again.'); queue[id] = 1; wait[id] = setTimeout(() => flush(id), 4000); } else if (!Object.keys(queue).length) say('All changes saved');
+}
+function offline() { say('Saving isn’t available here'); $('how').textContent = 'Changes can’t be saved in this view. Copy the framing as text when you’re done and paste it to Claude in the chat.'; }
+async function connect() {
+  let t = setTimeout(offline, 10000);
+  try { db = await window.claude.use('db'); } catch {} if (!db) { clearTimeout(t); return offline(); }
+  try {
+    const s = await db.collection('frames').get(); clearTimeout(t);
+    s.docs.forEach(d => { const f = d.data(); if (good(f) && !touched[d.id]) edits[d.id] = tidy(f); });
+    $('how').textContent = 'Your changes save here by themselves. Tell Claude in the chat that you’re done, and it will put them in the game.';
+    say('All changes saved'); const there = new Set(s.docs.map(d => d.id)); for (const c of cards) if (touched[c.id] || (edited(c) && !there.has(c.id))) save(c.id);
+    drawEditor(); drawGrid();
+  } catch { clearTimeout(t); offline(); }
+}
+
+// ---- controls
+function open(i, scroll) { at = (i + cards.length) % cards.length; drawEditor(); document.querySelectorAll('#grid button').forEach(b => b.classList.toggle('on', b.dataset.id === cur().id)); if (scroll && innerWidth < 860) scrollTo({ top: 0, behavior: 'smooth' }); }
+$('prev').onclick = () => open(at - 1); $('next').onclick = () => open(at + 1);
+$('vs').onclick = () => { view = 's'; drawEditor(); }; $('vf').onclick = () => { view = 'f'; drawEditor(); }; $('vb').onclick = () => { view = 'b'; drawEditor(); }; $('vd').onclick = () => { view = 'd'; drawEditor(); };
+$('light').onclick = () => { bare = !bare; $('light').setAttribute('aria-pressed', bare); drawEditor(); };
+$('zo').onclick = () => { mark(); zoomTo(frame(cur())[view][2] / 1.06); }; $('zi').onclick = () => { mark(); zoomTo(frame(cur())[view][2] * 1.06); };
+$('z').onpointerdown = mark; $('z').onkeydown = e => { if (/Arrow|Page|Home|End/.test(e.key)) mark(); }; $('z').oninput = e => zoomTo(fromKnob(+e.target.value));
+document.querySelector('.row').onclick = e => { const b = e.target.closest('button'); if (!b) return; const [x, y] = b.dataset.n.split(',').map(Number); mark(); shift(x * 3, y * 3); };
+$('undo').onclick = () => { const u = undo.pop(); if (!u) return; const i = cards.findIndex(c => c.id === u[0]); if (i !== at) open(i); put(cards[i], u[1]); };
+$('reset').onclick = () => { mark(); put(cur(), tidy({ s: cur().frame.s, f: cur().frame.f })); };
+$('same').onclick = () => { mark(); const o = { s: 'f', f: 's', b: 'd', d: 'b' }[view]; put(cur(), { ...own(cur()), [o]: [...frame(cur())[view]] }); };
+$('copy').onclick = async () => { const t = JSON.stringify(Object.fromEntries(cards.filter(edited).map(c => [c.id, tidy(own(c))]))); try { await navigator.clipboard.writeText(t); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'Couldn’t copy'; } setTimeout(() => { $('copy').textContent = 'Copy all framing as text'; }, 1800); };
+$('chips').onclick = e => { const b = e.target.closest('button'); if (b) { const x = $('chips').scrollLeft; filter = b.dataset.f; drawGrid(); $('chips').scrollLeft = x; } };
+$('grid').onclick = e => { const b = e.target.closest('button'); if (b) open(cards.findIndex(c => c.id === b.dataset.id), true); };
+const stage = $('stage'), fingers = new Map(); let gap = 0;
+const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+stage.onpointerdown = e => { if (!fingers.size) mark(); stage.setPointerCapture(e.pointerId); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) gap = spread(); };
+stage.onpointermove = e => {
+  const p = fingers.get(e.pointerId); if (!p) return; const n = fingers.size, dx = (e.clientX - p.x) / n, dy = (e.clientY - p.y) / n; p.x = e.clientX; p.y = e.clientY; shift(dx, dy);
+  if (n === 2) { const g = spread(); if (gap > 0) zoomTo(frame(cur())[view][2] * g / gap); gap = g; }
+};
+stage.onpointerup = stage.onpointercancel = e => { fingers.delete(e.pointerId); };
+let wheel = 0; stage.addEventListener('wheel', e => { e.preventDefault(); if (Date.now() - wheel > 600) mark(); wheel = Date.now(); zoomTo(frame(cur())[view][2] * Math.exp(-e.deltaY * .0015)); }, { passive: false });
+addEventListener('keydown', e => {
+  if (e.target.matches('input')) return; const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (d && e.shiftKey) { e.preventDefault(); mark(); shift(d[0] * 3, d[1] * 3); } else if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); $('undo').click(); }
+});
+async function start(state) {
+  try { cards = await (await fetch('cards.json')).json(); } catch { return say('The cards couldn’t load. Reload the page.'); }
+  if (state && state.id) { at = Math.max(0, cards.findIndex(c => c.id === state.id)); view = KEYS.includes(state.view) ? state.view : 's'; }
+  try { const l = JSON.parse(localStorage.getItem('fgo-frames') || '{}'); for (const c of cards) if (good(l[c.id])) edits[c.id] = tidy(l[c.id]); } catch {}
+  drawEditor(); drawGrid(); connect();
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ id: cards.length ? cur().id : null, view }));
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
+}</script>
+</body>
+</html>

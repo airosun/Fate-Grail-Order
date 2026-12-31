@@ -136,6 +136,8 @@ Transformed servants and Familiars use `public/img/summons`, for both the small 
 | Paper Moon | Paper Moon | Picture |
 | Trinity Metatronius | Trinity Metatronius | Picture |
 
+Framing: how each picture sits in its frame lives in `src/frames.json`. It's set in the framing studio, a Claude artifact whose source is in `tools/framing-studio`.
+
 ## Accounts
 
 Players can make an account to keep their Parties on any device. This needs a Postgres database: add its connection string to the host as `DATABASE_URL`. Tables are created automatically. Without it, sign-in is hidden and Parties stay in the browser.

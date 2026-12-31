@@ -23,14 +23,17 @@ const nameOf = id => card[id].short || card[id].name;
 // home screen buttons: three different servants, picked once each time the page loads
 let faces = null;
 function homeFaces() { if (faces) return faces; const pool = D.cards.filter(c => D.art[c.id].full); faces = []; while (faces.length < 3) faces.push(pool.splice(Math.random() * pool.length | 0, 1)[0].id); return faces; }
-function tileArt(id) { const [x, y] = D.faces[id]; return `<i class="tileArt" aria-hidden="true"><img src="${enc(D.art[id].full)}" alt="" draggable="false" style="object-position:${x}% ${y}%"></i>`; }
+function tileArt(id) { const { b, d } = D.frames[id], v = (k, f) => `--${k}p:${f[0]}% ${f[1]}%;--${k}z:${f[2] / 100};`; return `<i class="tileArt" aria-hidden="true"><img src="${enc(D.art[id].full)}" alt="" draggable="false" style="${v('b', b)}${v('d', d)}"></i>`; }
+// framing from the studio: cover = the picture always fills its frame, spriteCSS = a cut-out placed by its middle
+const cover = ([x, y, z]) => `object-position:${x}% ${y}%;transform-origin:${x}% ${y}%;transform:scale(${z / 100})`, spriteCSS = ([x, y, z]) => `left:${x}%;top:${y}%;width:${z}cqmin;height:${z}cqmin`;
+const spriteFrame = src => D.frames['sum-' + src.replace(/^.*\//, '').replace(/\.\w+$/, '').toLowerCase().replace(/[^a-z0-9]/g, '')];
 // Small cards use the servant's face portrait; the full card uses the full art. Until a portrait is uploaded, the small card zooms in on the face in the full art.
 function picture(id, full, lazy, u) {
   const a = D.art[id] || {}, d = card[id], l = lazy ? 'loading="lazy"' : '', img = (src, cls, css = '') => `<span class="art ${cls}"><img src="${enc(src)}" alt="" draggable="false" ${l} style="${css}"></span>`;
   if (d.hidden) return `<span class="art"><img class="cc" src="${classCard(d.metal + ' ' + d.cls)}" alt="" draggable="false"></span>`;
-  if (a.summons) return img(a.summons[variant(u, a.summons.length)], 'sprite');   // summons are cut-out figures, shown whole
-  if (full) { if (a.full) return img(a.full, 'whole'); if (a.face) return img(a.face, 'whole'); }
-  else { if (a.face) return img(a.face, 'portrait'); if (a.full) {   // put the face [x, y] near the middle of the window
+  if (a.summons) { const src = a.summons[variant(u, a.summons.length)]; return img(src, 'sprite', spriteCSS(spriteFrame(src)[full ? 'f' : 's'])); }   // summons are cut-out figures, shown whole
+  if (full) { if (a.full) return img(a.full, 'whole', D.frames[id] ? cover(D.frames[id].f) : ''); if (a.face) return img(a.face, 'whole'); }
+  else { if (a.face) return img(a.face, 'portrait', D.frames[id] ? cover(D.frames[id].s) : ''); if (a.full) {   // put the face [x, y] near the middle of the window
     const [fx, fy, z] = D.faces[id] || [50, 22, 230], k = z / 118, w = 1 / k, h = .752 / k, at = (f, n, mid) => Math.max(0, Math.min(100, (f / 100 - mid * n) / (1 - n) * 100)), x = at(fx, w, .5), y = at(fy, h, .5), oy = (fy / 100 - .376) / .248;
     const top = Math.max(0, Math.min(1, oy)) * .248, yy = Math.max(0, Math.min(1, ((fy / 100 - top) / .752 - .5 * w) / (1 - w)));
     return img(a.full, 'zoomed', `object-position:50% ${Math.max(0, Math.min(1, oy)) * 100}%;transform-origin:${x}% ${yy * 100}%;transform:scale(${k})`); } }
@@ -167,7 +170,8 @@ const groups = ['All', 'Destroy', 'Discard', 'Ongoing', 'On Reveal', 'Swarm', 'W
 const filters = () => `<div class="filters">${groups.map(g => `<button class="chip ${filter === g ? 'on' : ''}" data-filter="${g}">${g}</button>`).join('')}</div>`;
 const pool = () => D.cards.filter(c => filter === 'All' || c.style === filter).sort((a, b) => a.no - b.no);   // FGO number order
 // an uploaded scene fills the location; otherwise its FGO emblem or a drawn symbol sits behind the text
-const favArt = s => s.img.scene ? `<img class="scene" src="${enc(s.img.scene)}" alt="" draggable="false">` : s.img.emblem ? `<img class="emblem ${DARK.has(s.id) ? 'inv' : ''}" src="${enc(s.img.emblem)}" alt="" draggable="false">` : `<svg viewBox="0 0 64 64" aria-hidden="true">${STAGE_ART[s.id] || ''}</svg>`;
+const sceneVars = s => { const f = D.frames['stage-' + s.id], v = (k, [x, y, z]) => `--${k}p:${x}% ${y}%;--${k}z:${z / 100};`; return v('s', f.s) + v('f', f.f); };
+const favArt = s => s.img.scene ? `<img class="scene" src="${enc(s.img.scene)}" alt="" draggable="false" style="${sceneVars(s)}">` : s.img.emblem ? `<img class="emblem ${DARK.has(s.id) ? 'inv' : ''}" src="${enc(s.img.emblem)}" alt="" draggable="false">` : `<svg viewBox="0 0 64 64" aria-hidden="true">${STAGE_ART[s.id] || ''}</svg>`;
 function placeSheet() {
   const row = s => { const on = edit.places.includes(s.id); return `<button class="favPick ${on ? 'on' : ''}" data-fav="${s.id}" aria-pressed="${on}"><span class="fav" style="--a:${s.a};--b:${s.b}">${favArt(s)}</span><span><b>${s.name}</b>${s.text}</span></button>`; };
   const box = $('#sheet > div'), at = box && box.querySelector('.favPick') ? box.scrollTop : 0, act = document.activeElement && document.activeElement.dataset.fav;

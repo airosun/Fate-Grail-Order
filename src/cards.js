@@ -153,6 +153,19 @@ function art() {
 }
 // Where the face is in each full picture: [x %, y %, zoom %]. Only used on small cards until that servant's portrait is uploaded.
 const FACES = require('./faces.json');
+// How each picture sits in its frame, set in the framing studio (tools/framing-studio) and saved in frames.json. [x, y, zoom] for each view:
+//   servants    s = small card (portrait), f = full card (full art), b and d = home screen buttons on a phone and a computer (full art)
+//   sum-<file>  s = small card, f = full card
+//   stage-<id>  s = on a phone, f = on a computer
+// Servants and locations always fill their frame: x and y (%) say which part shows, and 100 is no zoom. Summons are cut-outs: x and y (%) are where the middle sits, and zoom is the size.
+const spriteId = file => 'sum-' + key(path.basename(file, path.extname(file)));
+function frames() {
+  const saved = require('./frames.json'), a = art(), out = {}, put = (id, base) => { out[id] = { ...base, ...saved[id] }; };
+  for (const c of CARDS) { const [x, y] = FACES[c.id] || [50, 22]; put(c.id, { s: [50, 22, 100], f: [50, 0, 100], b: [x, y, 100], d: [x, y, 100] }); }
+  for (const c of [...FORMS, ...TOKENS]) for (const f of a.cards[c.id].summons || []) put(spriteId(f), { s: [50, 53, 94], f: [50, 56, 94] });
+  for (const s of STAGES) if (a.stages[s.id].scene) put('stage-' + s.id, { s: [50, 50, 100], f: [50, 50, 100] });
+  return out;
+}
 
 // what follows a colon starts with a capital: "On Reveal: Destroy..."
 for (const c of [...CARDS, ...STAGES]) c.text = c.text.replace(/: ([a-z])/g, (_, x) => ': ' + x.toUpperCase());
@@ -162,4 +175,4 @@ const stageById = {}; for (const s of STAGES) stageById[s.id] = s;
 const validDeck = d => Array.isArray(d) && d.length === RULES.deckSize && new Set(d).size === d.length && d.every(id => CARDS.some(c => c.id === id));
 // a Party's Rayshift Points: up to 3 different locations, with one Master Mission at most
 const validPlaces = p => Array.isArray(p) && p.length <= RULES.places && new Set(p).size === p.length && p.every(id => typeof id === 'string' && Object.hasOwn(stageById, id)) && p.filter(id => stageById[id].tier === 'mission').length <= 1;
-module.exports = { RULES, RANKS, CLASSES, EXTRA, CARDS, FORMS, TOKENS, HIDDEN, STAGES, DECKS, FACES, byId, stageById, validDeck, validPlaces, art };
+module.exports = { RULES, RANKS, CLASSES, EXTRA, CARDS, FORMS, TOKENS, HIDDEN, STAGES, DECKS, FACES, byId, stageById, validDeck, validPlaces, art, frames, spriteId };
