@@ -243,3 +243,5 @@ body { background: radial-gradient(120% 70% at 50% 0, #1c2f63 0, #101a36 60%) fi
 /* a trait that an NP or location is using right now */
 .traits i.used { background: var(--gold); color: var(--ink); } .traits .used .clsIcon { filter: brightness(.28); }
 .flipper[inert] { visibility: hidden; }
+/* long names on the phone board: two lines if there's a space, otherwise smaller letters */
+@media (max-width: 699px) { .slot .nm.slim { font-size: 10px; line-height: 14px; letter-spacing: -.02em; padding-left: 0; padding-right: 0; text-overflow: clip; } .slot .nm.two { font-size: 11px; line-height: 10.5px; white-space: normal; text-overflow: clip; padding-bottom: 3px; } .slot .card:has(.two) :is(.clsIcon, .effs) { bottom: 28px; } }

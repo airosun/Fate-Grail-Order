@@ -1,1 +1,21 @@
-{}
+{
+  "andersen": { "n": "Hans" },
+  "hundred": { "n": "Hundred Personas" },
+  "jalter": { "n": "J'Alter" },
+  "vlad": { "n": "Vlad" },
+  "waver": { "n": "Waver" },
+  "sum-dragontoothwarriorarcher": { "s": [50, 48.1, 106.1], "f": [52.4, 50.6, 117.8] },
+  "sum-dragontoothwarriorassassin": { "s": [52, 48.4, 106.1], "f": [52, 50.1, 117.8] },
+  "sum-dragontoothwarriorsaber": { "s": [60.3, 50.3, 107.4], "f": [61.8, 49, 116.8] },
+  "sum-fuumaninja": { "s": [45.6, 53.7, 103], "f": [49.2, 53.8, 100.8] },
+  "sum-golem": { "s": [51.2, 50.8, 121.4], "f": [55.1, 49, 120.3] },
+  "sum-hassangozul": { "s": [41.2, 47.2, 109.7], "f": [42, 50.4, 103] },
+  "sum-hassanmakule": { "s": [53.1, 47.8, 140.6], "f": [48.8, 49.3, 130.9] },
+  "sum-hassanzayed": { "s": [55.6, 52.2, 162.8], "f": [53.2, 50.3, 116.8] },
+  "sum-melusinealbion": { "s": [-32.5, 39.6, 259.8], "f": [15.5, 48.6, 157.6] },
+  "sum-seahorror": { "s": [38.3, 48.3, 132], "f": [40.8, 52.7, 122.9] },
+  "sum-soldierarcher": { "s": [52.4, 50.2, 107.4], "f": [50.8, 52.7, 112] },
+  "sum-soldierlancer": { "s": [68, 51.6, 146.6], "f": [67.2, 52.2, 149.7] },
+  "sum-soldiersaber": { "s": [50, 50.7, 103.9], "f": [50, 50.7, 118.9] },
+  "sum-wyvern": { "s": [44.4, 28.3, 160.9], "f": [47.2, 41.8, 144.9] }
+}
