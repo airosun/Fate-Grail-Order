@@ -231,3 +231,15 @@ body { background: radial-gradient(120% 70% at 50% 0, #1c2f63 0, #101a36 60%) fi
 @media (max-width: 799px) { .title { background-size: auto 112px; background-position: right 12px bottom 6px; } .title p { max-width: 24ch; } }
 .art.sprite { container-type: size; background: radial-gradient(circle at 50% 45%, #ffffff5e, #fff0 72%); } .art.sprite img { inset: auto; object-fit: contain; object-position: center; transform: translate(-50%, -50%); filter: drop-shadow(0 0 2px #fff9); }
 .stage .scene, .favRow .scene { filter: brightness(.4); }
+
+/* Power breakdown: covers the card in the pop-up */
+.pop > div { position: relative; } [data-why] { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; color: #ffe3a0; }
+.front .pow, .slot .pow { cursor: pointer; }
+.why { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); width: min(272px, 76vw, 44dvh); aspect-ratio: 5/7; display: flex; flex-direction: column; gap: 2px; padding: 12px; text-align: left; background: var(--deep); border: 5px solid var(--c); border-radius: 14px; box-shadow: 0 12px 34px #0009; color: #fff; z-index: 5; } .why[hidden] { display: none; }
+.wh { font: 800 24px/1 BC, sans-serif; } .wn { font: 700 16px/1.2 BC, sans-serif; color: var(--soft); margin-bottom: 6px; } .wl { flex: 1; min-height: 0; overflow-y: auto; }
+.wr { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; font: 700 17px/1.1 BC, sans-serif; border-bottom: 1px solid #ffffff24; } .wr > b { font: 800 21px/1 BC, sans-serif; flex: none; } .wr small { display: block; font: 700 14px/1.25 BC, sans-serif; color: var(--soft); margin-top: 2px; } .wr small img { width: 15px; height: 15px; vertical-align: -2px; margin-right: 3px; }
+.wr .up { color: #a4ff86; } .wr .dn { color: #ff9d8c; } .wx { display: block; padding: 8px 0; font: 500 15px/1.3 B, sans-serif; color: var(--soft); } .wr.sum { border: 0; padding: 8px 0 0; font-size: 20px; } .wr.sum .pow { min-width: 38px; padding: 5px 7px; text-align: center; border-radius: 4px; font-size: 24px; }
+.whyKey { position: absolute; left: 50%; top: -34px; transform: translateX(-50%); opacity: 0; pointer-events: none; background: var(--gold); color: var(--ink); font: 700 17px/1 BC, sans-serif; padding: 9px 12px; border-radius: 6px; } .whyKey:focus-visible { opacity: 1; }
+/* a trait that an NP or location is using right now */
+.traits i.used { background: var(--gold); color: var(--ink); } .traits .used .clsIcon { filter: brightness(.28); }
+.flipper[inert] { visibility: hidden; }

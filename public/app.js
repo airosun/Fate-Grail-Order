@@ -55,18 +55,28 @@ const textOf = id => card[id].text || (card[id].form ? 'A transformed servant. N
 function sheet(html) { const e = $('#sheet'); e.classList.remove('pop'); popCard = null; e.innerHTML = `<div role="dialog" aria-modal="true">${html}</div>`; e.hidden = false; const b = e.querySelector('button'); if (b) b.focus(); }
 const closeSheet = () => { $('#sheet').hidden = true; $('#sheet').classList.remove('pop'); popCard = null; };
 const head = t => `<div class="sheetTop"><h2>${t}</h2><button class="iconBtn" data-act="close" aria-label="Close">${ICON.close}</button></div>`;
+// Why a card's Power is what it is: base Power, then every change. w = the changes the server sent, or null for a card that isn't in play yet.
+function whyHTML(id, p, w) {
+  const d = card[id], name = x => x.i === id && d.np ? d.np : card[x.i] ? nameOf(x.i) : stage[x.i].name;
+  const row = x => { const more = [x.e && x.e !== 'Guts' ? effIcon(x.e) + x.e : x.e, x.t && `${esc(x.t)} trait${x.t.includes(',') ? 's' : ''}`, x.x > 1 && `${x.x} times`].filter(Boolean).join(', '); return `<span class="wr"><span>${esc(name(x))}${more ? `<small>${more}</small>` : ''}</span><b class="${x.n > 0 ? 'up' : 'dn'}">${x.n > 0 ? '+' : '−'}${Math.abs(x.n)}</b></span>`; };
+  return `<span class="wh">Power Breakdown</span><span class="wn">${esc(nameOf(id))}</span><span class="wl"><span class="wr"><span>Base Power</span><b>${d.power}</b></span>${(w || []).map(row).join('')}${w && w.length ? '' : `<span class="wx">${w ? 'Nothing is changing it right now.' : 'NPs and locations change it once it’s in play.'}</span>`}</span><span class="wr sum"><span>Power Now</span><b class="pow r-${rankOf(p).id}">${p}</b></span>`;
+}
+function flipWhy(on) {   // swap between the card and its breakdown
+  const e = $('#sheet'), w = e.querySelector('.why'); if (!w) return; w.hidden = !on; e.querySelector('.flipper').inert = on; (on ? w : e.querySelector('.flipper')).focus({ preventScroll: true });
+}
 // The card lifts to the middle of the screen, spins, and lands on its back, where the ability is written.
 function cardPop(id, o = {}, actions = '', from = null) {
   const d = card[id], e = $('#sheet'), p = o.p ?? d.power, kw = { reveal: 'On Reveal', ongoing: 'Ongoing', destroyed: 'When Destroyed', discarded: 'When Discarded', activate: 'Activate', hidden: 'Hidden True Name', guts: 'Guts', end: 'End of Turn', transform: 'Transform', move: 'Move', cost: 'Cost' }[d.kw];
-  const notes = [o.mask && `${st && st.spec ? 'The opponent sees' : 'Your opponent sees'} only a hidden ${d.cls}.`, ...(o.eff || []).map(x => ({ Curse: 'Cursed', Poison: 'Poisoned', Burn: 'Burned', Bleed: 'Bleeding', Drain: 'Drained', 'NP Seal': 'NP Sealed' })[x]).map((n, k) => `${effIcon(o.eff[k])}${n}`), p !== d.power && !d.hidden && `Printed Power is ${d.power}.`].filter(Boolean);
-  const facts = d.hidden ? ['Power unknown'] : [d.token ? 'Familiar' : null, d.cost !== null ? `Cost ${o.cost ?? d.cost}` : null, `Power ${p}`, `Rank ${rankOf(p).name}`].filter(Boolean);
+  const notes = [o.mask && `${st && st.spec ? 'The opponent sees' : 'Your opponent sees'} only a hidden ${d.cls}.`, ...(o.eff || []).map(x => ({ Curse: 'Cursed', Poison: 'Poisoned', Burn: 'Burned', Bleed: 'Bleeding', Drain: 'Drained', 'NP Seal': 'NP Sealed' })[x]).map((n, k) => `${effIcon(o.eff[k])}${n}`), p !== d.power && !d.hidden && o.w === undefined && `Printed Power is ${d.power}.`].filter(Boolean);
+  const facts = d.hidden ? ['Power unknown'] : [d.token ? 'Familiar' : null, d.cost !== null ? `Cost ${o.cost ?? d.cost}` : null, o.w === undefined ? `Power ${p}` : `<u data-why>Power ${p}</u>`, `Rank ${rankOf(p).name}`].filter(Boolean);
   e.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${esc(d.name)}"><button class="flipper" data-act="turn" aria-label="Flip the card"><span class="face front">${cardHTML(id, { full: 1, u: o.u, p, cost: o.cost ?? d.cost })}</span>
-    <span class="face rear" style="--c:${colorOf(d)}"><span class="rearTop"><b>${esc(d.name)}</b>${stars(d)}${facts.map(f => `<i>${f}</i>`).join('')}</span>${d.np ? `<span class="jn">${esc(d.np)}</span>` : ''}${kw ? `<span class="kw">${kw}</span>` : ''}<span class="txt">${esc(textOf(id).replace(/^(On Reveal|Ongoing|When Destroyed|When Discarded|End of Turn|Transform|Activate|Move|Guts|Hidden True Name): /, '').replace(/^./, c => c.toUpperCase()))}</span>${notes.map(n => `<span class="note">${n}</span>`).join('')}<span class="traits">${d.cls ? `<i class="isCls">${clsIcon(d)}${d.cls}</i>` : ''}${d.traits.map(x => `<i>${esc(x)}</i>`).join('')}</span></span></button>
+    <span class="face rear" style="--c:${colorOf(d)}"><span class="rearTop"><b>${esc(d.name)}</b>${stars(d)}${facts.map(f => `<i>${f}</i>`).join('')}</span>${d.np ? `<span class="jn">${esc(d.np)}</span>` : ''}${kw ? `<span class="kw">${kw}</span>` : ''}<span class="txt">${esc(textOf(id).replace(/^(On Reveal|Ongoing|When Destroyed|When Discarded|End of Turn|Transform|Activate|Move|Guts|Hidden True Name): /, '').replace(/^./, c => c.toUpperCase()))}</span>${notes.map(n => `<span class="note">${n}</span>`).join('')}<span class="traits">${d.cls ? `<i class="isCls${(o.a || []).includes('cls') ? ' used' : ''}">${clsIcon(d)}${d.cls}</i>` : ''}${d.traits.map(x => (o.a || []).includes(x) ? `<i class="used" title="In use">${esc(x)}</i>` : `<i>${esc(x)}</i>`).join('')}</span></span></button>${o.w === undefined || d.hidden ? '' : `<button class="why" data-act="unwhy" hidden aria-label="Back to the card" style="--c:${colorOf(d)}">${whyHTML(id, p, o.w)}</button><button class="whyKey" data-act="why">Power Breakdown</button>`}
     <div class="btns">${actions}<button class="btn" data-act="close">Close</button></div></div>`;
   e.hidden = false; e.classList.add('pop'); popCard = o.hand || null;
   const back = e.querySelector('.rear'), last = back.querySelector('.traits'); if (last.offsetTop + last.offsetHeight > back.clientHeight - 6) back.classList.add('tight');
   const f = e.querySelector('.flipper'), r = f.getBoundingClientRect(), q = from && from.getBoundingClientRect();
   f.classList.add('back-up');
+  if (o.why && e.querySelector('.why')) return flipWhy(true);   // opened from the Power number: straight to the breakdown
   if (!calm.matches) f.animate([{ transform: q ? `perspective(1100px) translate(${q.left + q.width / 2 - r.left - r.width / 2}px, ${q.top + q.height / 2 - r.top - r.height / 2}px) scale(${q.width / r.width}) rotateY(0)` : 'perspective(1100px) scale(.3) rotateY(0)' }, { transform: 'perspective(1100px) scale(1.04) rotateY(0)', offset: .32 }, { transform: 'perspective(1100px) scale(1.04) rotateY(20deg)', offset: .45 }, { transform: 'perspective(1100px) scale(1) rotateY(540deg)' }], { duration: 950, easing: 'ease-in-out' });
   // swap the sides at 90, 270 and 450 degrees of that spin
   if (!calm.matches) { const cut = [90, 270, 450].map(d => .45 + .55 * (d - 20) / 520), swap = v => [{ opacity: v }, ...cut.flatMap((offset, k) => [{ opacity: k % 2 ? 1 - v : v, offset }, { opacity: k % 2 ? v : 1 - v, offset }]), { opacity: 1 - v }]; [['.front', 1], ['.rear', 0]].forEach(([q, v]) => f.querySelector(q).animate(swap(v), { duration: 950, easing: 'ease-in-out' })); }
@@ -75,11 +85,11 @@ function cardPop(id, o = {}, actions = '', from = null) {
 function help() {
   const list = k => D.stages.filter(x => x.tier === k).map(x => `<li><b>${x.name}:</b> ${x.text.replace('Master Mission: ', '').replace(/^./, c => c.toUpperCase())}</li>`).join('');
   const traits = {}; for (const c of D.cards) for (const x of c.traits) (traits[x] = traits[x] || []).push(nameOf(c.id));
-  sheet(head('How to Play') + `<ul><li><b>Claim two of the three Holy Grails.</b> Each location holds one. After turn 6, the higher total Power at a location claims it, unless it’s a Master Mission. If Grails are tied, total Power across the board decides.</li><li>You get 1 Mana on turn 1, 2 on turn 2, up to 6. Unspent Mana is lost.</li><li>Both Masters choose at once. Cards flip after you both end the turn, and whoever is winning flips first.</li><li>Each side of a location holds 4 cards.</li><li>Drag a card to a location, or tap it to read it and choose where to play it. You can take it back until you end your turn.</li><li>Cards with a glowing corner can move or activate this turn. Tap one to use it. Moves happen before any cards flip.</li></ul>
+  sheet(head('How to Play') + `<ul><li><b>Claim two of the three Holy Grails.</b> Each location holds one. After turn 6, the higher total Power at a location claims it, unless it’s a Master Mission. If Grails are tied, total Power across the board decides.</li><li>You get 1 Mana on turn 1, 2 on turn 2, up to 6. Unspent Mana is lost.</li><li>Both Masters choose at once. Cards flip after you both end the turn, and whoever is winning flips first.</li><li>Each side of a location holds 4 cards.</li><li>Drag a card to a location, or tap it to read it and choose where to play it. You can take it back until you end your turn.</li><li>Cards with a glowing corner can move or activate this turn. Tap one to use it. Moves happen before any cards flip.</li><li>Tap the Power number on a card in play to see what makes it up.</li></ul>
   <h3>Noble Phantasms</h3><p>Every servant’s ability is their Noble Phantasm, or NP.</p><ul><li><b>On Reveal</b> happens once, when the card flips.</li><li><b>Ongoing</b> is active while the card is in play.</li><li><b>Activate</b> is used once, on any turn after the card is played.</li><li><b>End of Turn</b> repeats every turn.</li><li><b>Guts</b> keeps a servant in play when they would be destroyed.</li><li><b>Transform</b> turns a servant into a stronger form for good.</li><li><b>Hidden True Name</b> shows your opponent only a class card. The servant’s Power still counts, but your opponent can’t see it.</li><li><b>Familiars</b> are summoned by NPs and can’t go in a Party.</li></ul>
   <h3>Effects</h3><ul class="effList">${[['Curse', 'loses Power'], ['Poison', 'loses Power'], ['Burn', 'loses Power'], ['Bleed', 'loses Power'], ['Drain', 'loses Power to an enemy'], ['NP Seal', 'its NP stops working']].map(([e, x]) => `<li>${effIcon(e)}<b>${e}:</b> ${x}</li>`).join('')}</ul>
   <h3>Rank</h3><p>A card’s rank follows its current Power.</p><ul class="ranks">${D.ranks.slice().reverse().map((x, i, a) => `<li><span class="pow r-${x.id}">${x.name}</span>${i === a.length - 1 ? `${x.min} or more` : i ? `${x.min} to ${a[i + 1].min - 1}` : '1 or less'}</li>`).join('')}</ul>
-  <h3>Traits</h3><p>Servants keep their FGO traits. Some NPs and locations look for one.</p><ul class="traitList">${Object.keys(traits).sort().map(x => `<li><b>${esc(x)}:</b> ${esc(traits[x].join(', '))}</li>`).join('')}</ul>
+  <h3>Traits</h3><p>Servants keep their FGO traits. Some NPs and locations look for one. When you open a card in play, a gold trait is one that’s being used right now.</p><ul class="traitList">${Object.keys(traits).sort().map(x => `<li><b>${esc(x)}:</b> ${esc(traits[x].join(', '))}</li>`).join('')}</ul>
   <h3>Singularities and Lostbelts</h3><p>Each Party has 3 Rayshift Points. A match uses 3 of the 6 that you and your opponent bring, so a location you both picked is more likely.</p><ul>${list('place')}</ul><h3>Master Missions</h3><p>These have their own way to win. Ties go to higher total Power, and a match has one at most.</p><ul>${list('mission')}</ul>`);
 }
 
@@ -318,7 +328,7 @@ const myName = () => store.get('name', '');
 function openEdit(d) { tab = 'decks'; edit = { id: d.id || 'my' + Date.now(), name: d.name, cards: d.cards.slice(), places: d.places.slice() }; filter = 'All'; go('edit'); }
 
 const bring = () => ({ deck: deckOf(chosen).cards, places: deckOf(chosen).places });
-const ACT = {
+const ACT = { why: () => flipWhy(true), unwhy: () => flipWhy(false),
   places() { placeSheet(); },
   close: closeSheet, help, end: endTurn, skip() { fast = true; if (playSteps.wake) playSteps.wake(); }, result, unused,
   cpu() { sock.emit('cpu', { name: myName(), ...bring(), foe: foeDeck }); }, create() { sock.emit('create', { name: myName() }); },
@@ -341,10 +351,13 @@ const ACT = {
 };
 function toggle(id) { const k = edit.cards.indexOf(id); if (k >= 0) edit.cards.splice(k, 1); else if (edit.cards.length >= 12) return toast('A Party holds 12 cards. Take one out first.'); else edit.cards.push(id); closeSheet(); render(); }
 let justDragged = false;
+// Was a small card tapped on its Power number? The number is tiny on a phone, so a little space around it counts too.
+const onPower = (e, b) => { const p = b.querySelector('.pow'); if (!p || !e.clientX) return false; const r = p.getBoundingClientRect(); return e.clientX >= r.left - 5 && e.clientY <= r.bottom + 6; };
 document.addEventListener('click', e => {
   if (justDragged) { justDragged = false; return; }
   if (e.target.id === 'sheet') return closeSheet();
   const b = e.target.closest('button'), d = b ? b.dataset : {};
+  if (b && b.classList.contains('flipper') && $('#sheet .why') && e.target.closest('[data-why], .pow')) return flipWhy(true);
   if (d.act) return ACT[d.act]();
   if (!b) return;
   if (d.go) return go(d.go);
@@ -353,17 +366,17 @@ document.addEventListener('click', e => {
   if (d.hand) {
     const v = view(), c = v.hand.find(x => x.u === +d.hand), left = locked() ? 0 : energyLeft(v), ok = c.cost <= left;
     const acts = locked() ? '' : ok ? `<div class="where">${v.stages.map((t, k) => `<button class="btn go" data-place="${k}" ${spaceAt(v, k) > 0 && !shutTo(v, k, c) ? '' : 'disabled'}>${laneName(v, k)}</button>`).join('')}</div>` : `<p class="cant">You have ${left} Mana left, and this costs ${c.cost}.</p>`;
-    return cardPop(c.i, { p: c.p, cost: c.cost, hand: locked() ? null : c.u }, ok && acts ? `<p>Play It At</p>${acts}` : acts, b);
+    return cardPop(c.i, { p: c.p, cost: c.cost, hand: locked() ? null : c.u, w: null }, ok && acts ? `<p>Play It At</p>${acts}` : acts, b);
   }
   if (d.place) return place(popCard, +d.place);
-  if (d.staged) { const c = view().hand.find(x => x.u === +d.staged); return cardPop(c.i, { p: c.p, cost: c.cost }, `<button class="btn go" data-unstage="${c.u}">Take Back to Hand</button>`, b); }
+  if (d.staged) { const c = view().hand.find(x => x.u === +d.staged); return cardPop(c.i, { p: c.p, cost: c.cost, w: null, why: onPower(e, b) }, `<button class="btn go" data-unstage="${c.u}">Take Back to Hand</button>`, b); }
   if (d.unstage) { staged = staged.filter(p => p.uid !== +d.unstage); trim(); closeSheet(); return render(); }
   if (d.rest) { const c = (d.rest[0] === 'd' ? st.view.rest : st.view.hand)[+d.rest.slice(1)]; return cardPop(c.i, { p: c.p }, '<button class="btn go" data-act="unused">Back to Unused Cards</button>'); }
   if (d.look) {
     const v = view(), k = v.stages.findIndex(t => [...t.me, ...t.foe].some(x => x.u === +d.u)), c = [...v.stages[k].me, ...v.stages[k].foe].find(x => x.u === +d.u), p = planned(c.u), own = v.stages[k].me.includes(c); let acts = '';
     const lanes = how => `<p>Move To</p><div class="where two">${[0, 1, 2].filter(t => t !== k).map(t => `<button class="btn go" data-use="${c.u}" data-how="${how}" data-to="${t}" ${spaceAt(v, t) > 0 ? '' : 'disabled'}>${laneName(v, t)}</button>`).join('')}</div>`;
     if (own && !locked()) acts = p ? `<button class="btn go" data-unstage="${c.u}">Cancel ${p.mv ? 'Move' : 'Activate'}</button>` : c.mv ? lanes('mv') : c.ac ? (`<button class="btn go" data-use="${c.u}" data-how="act">Activate</button>`) : '';
-    return cardPop(d.look, { u: c.u, p: c.p, mask: c.k, eff: c.f }, acts, b);
+    return cardPop(d.look, { u: c.u, p: c.p, mask: c.k, eff: c.f, w: c.w || [], a: c.a, why: onPower(e, b) }, acts, b);
   }
   if (d.use) return use(+d.use, d.how, d.to === undefined ? undefined : +d.to);
   if (d.stage) { const s = stage[d.stage]; return sheet(head(s.name) + (s.img.scene ? `<img class="sceneBig" src="${enc(s.img.scene)}" alt="">` : '') + `<p>${s.text}</p>${s.tier === 'mission' ? '<p class="hint">If the Master Mission is tied, higher total Power wins.</p>' : ''}`); }

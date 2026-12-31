@@ -136,7 +136,7 @@ Transformed servants and Familiars use `public/img/summons`, for both the small 
 | Paper Moon | Paper Moon | Picture |
 | Trinity Metatronius | Trinity Metatronius | Picture |
 
-Framing: how each picture sits in its frame lives in `src/frames.json`. It's set in the framing studio, a Claude artifact whose source is in `tools/framing-studio`.
+Framing: how each picture sits in its frame lives in `src/frames.json`. It's set in the framing studio, a Claude artifact whose source is in `tools/framing-studio`. A servant's entry can also have `n`, the short name shown on small cards.
 
 ## Accounts
 

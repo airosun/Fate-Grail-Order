@@ -16,6 +16,7 @@ const P = (g, id, i = 0) => { const { pow } = E.compute(g); for (const s of g.st
 const ids = (g, s, i = 0) => g.stages[s].side[i].map(c => c.id), count = (g, id, i = 0) => g.stages.reduce((a, s) => a + s.side[i].filter(c => c.id === id).length, 0);
 
 t('pool', () => { eq(D.CARDS.length, 54); assert(D.DECKS.every(d => D.validDeck(d.cards) && D.validPlaces(d.places) && d.places.length === 3)); eq(new Set(D.DECKS.flatMap(d => d.cards)).size, 54); for (const s of new Set(D.CARDS.map(c => c.style))) eq(D.CARDS.filter(c => c.style === s).length, 6); });
+t('cards and locations never share an id', () => { for (const s of D.STAGES) assert(!D.byId[s.id], s.id); });
 t('every card has its own NP, FGO number and full traits', () => { eq(new Set(D.CARDS.map(c => c.np)).size, 54); eq(new Set(D.CARDS.map(c => c.no)).size, 54); for (const c of D.CARDS) { eq(c.traits.filter(x => ['Man', 'Earth', 'Sky', 'Star'].includes(x)).length, 1, c.id); assert(D.CLASSES[c.cls], c.id); assert(D.FACES[c.id], c.id); } });
 t('art: portraits for every servant, and summon variants', () => { const a = D.art().cards; for (const c of D.CARDS) assert(a[c.id].face && a[c.id].full, c.id); for (const c of [...D.FORMS, ...D.TOKENS]) eq(a[c.id].summons.length, ['persona', 'dtw', 'soldier'].includes(c.id) ? 3 : 1, c.id); });
 t('every trait an NP or location names exists on a card', () => { const all = new Set(D.CARDS.flatMap(c => c.traits)); for (const x of ['King', 'Roman', 'Man', 'Round Table', 'Female', 'Arthur', 'Evil', 'Lawful']) assert(all.has(x), x); });
@@ -57,6 +58,14 @@ t('locations', () => {
   g = b(['mictlan', 'atlantis', 'atlantis']); g.p[0].fallen = ['bb']; E.reveal(g, [[], []]); eq(count(g, 'bb'), 1);
   g = b(['gotter', 'atlantis', 'atlantis']); hand(g, 0, 'bb'); g.p[0].energy = 9; assert(E.check(g, 0, [{ uid: g.p[0].hand[0].uid, s: 0 }]));
 });
+const why = (g, id, i = 0) => { const y = {}; E.compute(g, undefined, y); for (const s of g.stages) for (const c of s.side[i]) if (c.id === id) return { w: y[c.uid].w.map(x => [x.i, x.n, x.t || x.e || '']), a: y[c.uid].a }; };
+t('power breakdown and traits in use', () => {
+  let g = b(); put(g, 0, 0, 'nero', 'gawain'); put(g, 0, 1, 'morgan'); eq(why(g, 'gawain'), { w: [['nero', 2, 'King'], ['morgan', -3, 'Round Table']].filter(x => x[0] !== 'nero' || D.byId.gawain.traits.includes('King')), a: [...(D.byId.gawain.traits.includes('King') ? ['King'] : []), 'Round Table'] });
+  g = b(); put(g, 0, 1, 'artoria'); play(g, 0, ['mordred', 0]); eq(why(g, 'artoria', 1), { w: [['mordred', -6, 'Arthur']], a: ['Arthur'] });
+  g = b(); put(g, 0, 1, 'marie'); play(g, 0, ['jack', 0], ['shuten', 0]); E.reveal(g, [[], []]); eq(why(g, 'marie', 1).w, [['jack', -4, 'Female'], ['shuten', -2, 'Poison']]); eq(why(g, 'marie', 1).a, ['Female']); g.stages[0].side[0] = []; play(g, 1, ['irisviel', 1]); eq(why(g, 'marie', 1), { w: [], a: [] });
+  g = b(); put(g, 0, 0, 'fran'); play(g, 0, ['mozart', 1], ['andersen', 0]); eq(why(g, 'andersen').w, [['mozart', 2, '']]); eq(why(g, 'fran').w, [['andersen', 3, '']]);
+  g = b(['trinity', 'chaldea', 'atlantis']); put(g, 0, 0, 'leonidas'); put(g, 1, 0, 'marie'); eq(why(g, 'leonidas').a, ['Lawful']); eq(why(g, 'marie').a, D.byId.marie.traits);
+});
 t('master missions', () => { const m = (id, a, c) => { const g = b([id, 'atlantis', 'atlantis']); put(g, 0, 0, ...a); put(g, 0, 1, ...c); return E.holder(g, 0, E.compute(g)); };
   eq([m('agartha', ['marie', 'medea'], ['bb']), m('chaldea', ['artoria'], ['bb']), m('tunguska', ['marie', 'marie'], ['bb']), m('luluhawa', ['marie', 'medea'], ['bb']), m('papermoon', ['marie'], ['bb']), m('papermoon', [], ['bb']), m('trinity', ['leonidas'], ['bb'])], [0, 0, 1, 0, 0, 1, 0]); });
 
@@ -73,7 +82,10 @@ for (let k = 0; k < M; k++) {
     const all = [...g.stages.flatMap(s => s.side.flat()), ...g.p.flatMap(P => [...P.hand, ...P.deck, ...P.pile])]; eq(new Set(all.map(c => c.uid)).size, all.length);
     for (const s of g.stages) for (const i of [0, 1]) { assert(s.side[i].length <= 4); for (const c of s.side[i]) { eq(c.o, i); used.add(c.id); } }
     for (const s of out) for (const v of [0, 1]) { assert(!/undefined|NaN|null|\u0001/.test(s.text[v]), s.text[v]); for (const st of s.view[v].stages) for (const c of st.foe) if (!c.up) assert(!c.i); }
-    for (const v of Object.values(E.compute(g).pow)) assert(Number.isFinite(v));
+    const y = {}, { pow } = E.compute(g, undefined, y); for (const v of Object.values(pow)) assert(Number.isFinite(v));
+    for (const s of g.stages) for (const c of s.side.flat()) if (c.up) {   // every breakdown adds up, and only names real cards, locations and traits
+      eq(D.byId[c.id].power + y[c.uid].w.reduce((a, x) => a + x.n, 0), pow[c.uid], c.id); for (const x of y[c.uid].w) assert(D.byId[x.i] || D.stageById[x.i], x.i); for (const x of y[c.uid].a) assert(x === 'cls' || D.byId[c.id].traits.includes(x), x); }
+    for (const s of out) for (const v of [0, 1]) for (const st of s.view[v].stages) for (const c of [...st.me, ...st.foe]) if (c.up) { if (c.i === 'hidden') assert(!c.w && !c.a); else eq(D.byId[c.i].power + (c.w || []).reduce((a, x) => a + x.n, 0), c.p, c.i); }
   }
 }
 eq([...D.CARDS, ...D.FORMS, ...D.TOKENS].filter(c => !used.has(c.id)).map(c => c.id), []);

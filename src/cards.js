@@ -143,7 +143,7 @@ const DECKS = [
 const key = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 function folder(d) { const out = {}; let l = []; try { l = fs.readdirSync(path.join(__dirname, '../public/img', d)); } catch {} for (const f of l) { const m = f.match(/^(.+)\.(png|webp|jpe?g)$/i); if (m && (!out[key(m[1])] || !/webp$/i.test(f))) out[key(m[1])] = `${d}/${f}`; } return out; }
 function art() {
-  const full = folder('full'), face = folder('face'), sum = folder('summons'), loc = folder('locations'), emb = folder('emblems'), find = (l, c) => l[key(c.name)] || l[key(c.short || '')] || l[key(c.id)] || null;
+  const full = folder('full'), face = folder('face'), sum = folder('summons'), loc = folder('locations'), emb = folder('emblems'), find = (l, c) => l[key(c.name)] || l[key(c.short0 || c.short || '')] || l[key(c.id)] || null;
   const cards = {}, stages = {};
   for (const c of [...CARDS, ...FORMS, ...TOKENS]) { const b = c.form && CARDS.find(x => x.id === c.form); cards[c.id] = { full: find(full, c) || (b && find(full, b)), face: find(face, c) || (b && !find(full, c) && find(face, b)) || null }; }
   // Summons: every picture whose name starts with the Familiar's name is a variant, and the game picks one at random for each copy.
@@ -157,6 +157,7 @@ const FACES = require('./faces.json');
 //   servants    s = small card (portrait), f = full card (full art), b and d = home screen buttons on a phone and a computer (full art)
 //   sum-<file>  s = small card, f = full card
 //   stage-<id>  s = on a phone, f = on a computer
+// A servant can also have n, the short name on small cards.
 // Servants and locations always fill their frame: x and y (%) say which part shows, and 100 is no zoom. Summons are cut-outs: x and y (%) are where the middle sits, and zoom is the size.
 const spriteId = file => 'sum-' + key(path.basename(file, path.extname(file)));
 function frames() {
@@ -169,6 +170,9 @@ function frames() {
 
 // what follows a colon starts with a capital: "On Reveal: Destroy..."
 for (const c of [...CARDS, ...STAGES]) c.text = c.text.replace(/: ([a-z])/g, (_, x) => ': ' + x.toUpperCase());
+
+// short names set in the framing studio (art files can still be named after the original one)
+for (const c of [...CARDS, ...FORMS]) { const n = (require('./frames.json')[c.id] || {}).n; if (n) { c.short0 = c.short || c.name; c.short = n; } }
 
 const byId = {}; for (const c of [...CARDS, ...FORMS, ...TOKENS, HIDDEN]) byId[c.id] = c;
 const stageById = {}; for (const s of STAGES) stageById[s.id] = s;
