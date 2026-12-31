@@ -47,7 +47,7 @@ const FX = {
   // shared and locations
   move: ['wind', '#ffffff', 'aura'], transform: ['star', '#8fd8ff', 'beam'], release: ['eye', '#ffd84a', 'aura'], gain: ['star', '#8ee07a', 'aura'], fizz: ['smoke', '#8a9ac0', 'aura'], crush: ['cross', '#ffb45c', 'aura'],
   fuyuki: ['flame', '#ff7a3d', 'drop'], orleans: ['wing', '#9ad06a', 'drop'], okeanos: ['wave', '#7fd0ff', 'hand'], america: ['bolt', '#d0a0ff', 'hand'], solomon: ['ring', '#ffd84a', 'aura'], shinjuku: ['wind', '#8fc4ff', 'aura'], salem: ['hex', '#8fd8ff', 'aura'], russia: ['crystal', '#dff4ff', 'aura'], sin: ['glyph', '#8fe0d8', 'aura'],
-  yuga: ['cross', '#d0a0ff', 'aura'], avalon: ['leaf', '#b8f0a8', 'aura'], mictlan: ['skull', '#9ae06a', 'beam'], honnouji: ['flame', '#ff7a3d', 'aura'], vegas: ['diamond', '#ffd84a', 'aura'],
+  yuga: ['cross', '#d0a0ff', 'aura'], avalon: ['leaf', '#b8f0a8', 'aura'], mictlan: ['skull', '#9ae06a', 'beam'], honnouji: ['flame', '#ff7a3d', 'aura'], kumano: ['heart', '#9af0d8', 'aura'],
 };
 Object.assign(SYM, {
   sun: '<path d="M32 18a14 14 0 1 0 0 28 14 14 0 0 0 0-28zM29 2h6l-1 12h-4zM30 50h4l1 12h-6zM2 29l12 1v4L2 35zM50 30l12-1v6l-12-1zM9 13l4-4 8 9-3 3zM46 21l-3-3 8-9 4 4zM9 51l9-8 3 3-8 9zM43 46l3-3 9 8-4 4z"/>',

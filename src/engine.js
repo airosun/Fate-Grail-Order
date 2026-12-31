@@ -72,7 +72,7 @@ function compute(g, viewer) {
       if (stageIs(g, s, 'shimosa') && d.cls === 'Saber') v += 2;
       if (stageIs(g, s, 'seraph') && EXTRA.includes(d.cls)) v += 2;
       if (stageIs(g, s, 'olympus') && d.cost >= 5) v += 3;
-      if (stageIs(g, s, 'rashomon') && d.traits.includes('Evil')) v += 2;
+      if (stageIs(g, s, 'ogawa') && d.traits.includes('Evil')) v += 2;
       if (stageIs(g, s, 'csejte') && d.traits.includes('Female')) v += 1;
       pow[c.uid] = v; if (!(c.mask && viewer === 1 - i && !g.over)) tot[s][i] += v;
     }
@@ -88,7 +88,7 @@ function mission(g, s, C, viewer) {
     if (st.id === 'agartha') return new Set(cards.map(c => def(c).cls).filter(Boolean)).size;   // a hidden servant still shows its class
     if (st.id === 'chaldea') return new Set(seen.flatMap(c => def(c).traits)).size;
     if (st.id === 'trinity') return seen.filter(c => trait(c, 'Lawful')).length;
-    if (st.id === 'onigashima') return seen.length ? Math.max(...seen.map(c => C.pow[c.uid])) : 0;
+    if (st.id === 'tunguska') return seen.length ? Math.max(...seen.map(c => C.pow[c.uid])) : 0;
     return cards.length ? C.tot[s][i] : null;   // Paper Moon
   });
 }
@@ -185,6 +185,7 @@ function weaken(g, s, i, cards, n, fx, eff, text) {
   step(g, text ? text(hit, lost) : `${hit.map(c => own(g, i, c)).join(', ')} ${hit.length > 1 ? 'are' : 'is'} ${eff ? PAST[eff] : 'weakened'}: -${lost[0]} Power${hit.length > 1 ? ' each' : ''}.`, hit, 'down', fx);
   return hit.length;
 }
+const heal = c => { c.mod = 0; c.st = (c.st || []).filter(e => e === 'NP Seal'); };
 function boost(g, cards, n, src, id, text) { if (!cards.length) return; cards.forEach(c => { c.mod += n; }); step(g, text, cards, 'up', { id, src: src.uid }); }
 function seal(g, s, i, x, c) {   // switch off card x's NP
   const by = guard(g, i, x, true); if (by) return guardSay(g, i, [x], by);
@@ -196,7 +197,7 @@ function sacrifice(g, s, i, c) { const x = weakest(g, ups(g, s, i).filter(y => y
 // the last card player i played that's still at stage s
 const lastPlayed = (g, s, i) => ups(g, s, i).filter(x => x.seq).sort((a, b) => b.seq - a.seq)[0];
 // places BB can bring in: they all do something straight away
-const REALMS = ['septem', 'london', 'babylonia', 'camelot', 'solomon', 'shimosa', 'seraph', 'russia', 'sin', 'olympus', 'avalon', 'id', 'rashomon', 'honnouji', 'csejte'];
+const REALMS = ['septem', 'london', 'babylonia', 'camelot', 'solomon', 'shimosa', 'seraph', 'russia', 'sin', 'olympus', 'avalon', 'id', 'ogawa', 'honnouji', 'kumano', 'csejte'];
 
 // On Reveal NPs. c = the card using it (Shakespeare can use someone else's).
 const REVEAL = {
@@ -231,7 +232,7 @@ const REVEAL = {
   bb(g, s, i, c) { const st = g.stages[s], was = sName(g, s); st.id = pick(g, REALMS.filter(id => !g.stages.some(x => x.id === id))); st.open = true; st.played = [true, true]; step(g, `${nm(c)} rewrites the world. ${was} becomes ${stageById[st.id].name}. ${stageById[st.id].text}`, [c], 'up', { id: 'open', stage: s }); },
   marie(g, s, i, c) { g.p[i].bonus++; step(g, `${g.p[i].name} gets +1 Mana next turn.`, [c], 'up', { id: 'marie', src: c.uid }); },
   irisviel(g, s, i, c) {
-    const low = mine(g, i).filter(x => x.mod < 0); if (low.length) { low.forEach(x => { x.mod = 0; x.st = (x.st || []).filter(e => e === 'NP Seal'); }); step(g, `${nm(c)} heals ${g.p[i].name}’s weakened cards.`, low, 'up', { id: 'irisviel', src: c.uid }); }
+    const low = mine(g, i).filter(x => x.mod < 0); if (low.length) { low.forEach(heal); step(g, `${nm(c)} heals ${g.p[i].name}’s weakened cards.`, low, 'up', { id: 'irisviel', src: c.uid }); }
     g.p[i].bonus++; step(g, `${g.p[i].name} gets +1 Mana next turn.`, [c], 'up', { id: 'marie', src: c.uid });
   },
   edison(g, s, i, c) { g.p[i].bonus += 2; step(g, `${g.p[i].name} gets +2 Mana next turn.`, [c], 'up', { id: 'edison', src: c.uid }); },
@@ -280,7 +281,6 @@ function flip(g, s, i, c) {
     if (st.id === 'yuga' && P.hand.length) { discard(g, i, pick(g, P.hand), { id: 'yuga', stage: s }); if (here) { c.mod += 3; step(g, `Yuga Kshetra: ${nm(c)} gets +3 Power.`, [c], 'up', { id: 'yuga', stage: s }); } }
     if (st.id === 'okeanos' && draw(g, i)) step(g, `Okeanos: ${P.name} draws a card.`, [], 'up', { id: 'okeanos', stage: s, o: i });
     if (st.id === 'fuyuki' && here) { step(g, 'The flames of Fuyuki claim their first servant.', [c], 'down', { id: 'fuyuki', stage: s, eff: 'burn' }); destroy(g, s, i, c, -1, { id: 'crush' }); }
-    if (st.id === 'vegas' && here) { if (rnd(g) < 0.5) { c.mod += 4; step(g, `Jackpot in Las Vegas! ${nm(c)} gets +4 Power.`, [c], 'up', { id: 'vegas', stage: s }); } else weaken(g, s, i, [c], 2, { id: 'vegas', stage: s }, null, () => `The house wins. ${nm(c)} loses 2 Power.`); }
   }
 }
 // use an Activate NP
@@ -347,6 +347,7 @@ function reveal(g, plays) {
   for (const s of LANES) {
     if (stageIs(g, s, 'russia')) { const l = order.map(i => strongest(g, ups(g, s, i))).filter(Boolean); l.forEach(c => { c.mod++; }); if (l.length) step(g, `Only the strong survive in the Russian Lostbelt: ${l.map(c => own(g, c.o, c)).join(' and ')} ${l.length > 1 ? 'get' : 'gets'} +1 Power.`, l, 'up', { id: 'russia', stage: s }); }
     if (stageIs(g, s, 'honnouji')) for (const i of order) { const x = weakest(g, ups(g, s, i)); if (x) weaken(g, s, i, [x], 1, { id: 'honnouji', stage: s }, 'Burn'); }
+    if (stageIs(g, s, 'kumano')) { const l = order.flatMap(i => ups(g, s, i)).filter(c => c.mod < 0); if (l.length) { l.forEach(heal); step(g, `Kumano Hot Springs: ${l.map(c => own(g, c.o, c)).join(', ')} ${l.length > 1 ? 'are' : 'is'} back to full strength.`, l, 'up', { id: 'kumano', stage: s }); } }
     if (stageIs(g, s, 'mictlan') && g.turn === 4) for (const i of order) { const P = g.p[i]; if (!P.fallen.length || room(g, s, i) <= 0) continue; const id = P.fallen.splice((rnd(g) * P.fallen.length) | 0, 1)[0], x = mk(g, id); x.turn = g.turn; x.seq = ++g.seq; add(g, s, i, x); step(g, `The underworld gives back ${own(g, i, x)}.`, [x], 'up', { id: 'mictlan', stage: s }); }
   }
   if (g.turn >= g.last) { g.over = true; g.winner = leader(standing(g)); unmask(g); }

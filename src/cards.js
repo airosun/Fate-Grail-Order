@@ -41,7 +41,7 @@ const CARDS = [
   C('waver', 37, 'Zhuge Liang (Lord El-Melloi II)', 'Caster', 5, 'On Reveal', 4, 3, 'reveal', 'Unreturning Formation', 'On Reveal: your other cards here get +1 Power, or +2 if they have the Man trait.', 'Man, Neutral, Good, Male, Brynhildr’s Beloved', { short: 'Zhuge Liang' }),
   C('tamamo', 62, 'Tamamo-no-Mae', 'Caster', 5, 'On Reveal', 6, 5, 'reveal', 'Eightfold Blessing of Amaterasu', 'On Reveal: the On Reveal NPs of your other cards here happen again.', 'Sky, Neutral, Evil, Female, Divine, Wild Beast', { short: 'Tamamo' }),
 
-  C('hundred', 110, 'Hassan of the Hundred Personas', 'Assassin', 3, 'Swarm', 2, 2, 'reveal', 'Zabaniya: Delusional Illusion', 'On Reveal: add a 1-Power Persona to each other location.', 'Man, Lawful, Evil, Female', { short: 'Hundred Hassan' }),
+  C('hundred', 110, 'Hassan of the Hundred Personas', 'Assassin', 3, 'Swarm', 2, 2, 'reveal', 'Zabaniya: Delusional Illusion', 'On Reveal: add a 1-Power Persona to each other location.', 'Man, Lawful, Evil, Female', { short: 'Hundred' }),
   C('gilles', 32, 'Gilles de Rais', 'Caster', 3, 'Swarm', 2, 1, 'end', 'Prelati’s Spellbook', 'End of Turn: add a 1-Power Sea Horror here if there’s room.', 'Man, Chaotic, Evil, Male', { short: 'Gilles' }),
   C('kotarou', 117, 'Fuuma Kotarou', 'Assassin', 3, 'Swarm', 3, 3, 'reveal', 'Immortal Chaos Brigade', 'On Reveal: add two 2-Power Fuuma Ninja here.', 'Man, Chaotic, Evil, Male', { short: 'Kotarou' }),
   C('avicebron', 203, 'Avicebron', 'Caster', 3, 'Swarm', 4, 3, 'reveal', 'Golem Keter Malkuth', 'On Reveal: add a 4-Power Golem to another location.', 'Man, Lawful, Balanced, Male'),
@@ -79,12 +79,12 @@ const CARDS = [
 
 // Transformed versions keep their class and traits and don't count as Familiars.
 const F = (id, from, name, power, short) => ({ ...CARDS.find(c => c.id === from), id, name, short, power, kw: null, np: null, text: '', form: from });
-const FORMS = [F('albion', 'melusine', 'Mélusine (Albion)', 10, 'Albion')];
-// Familiars can't go in a Party. sym = the symbol drawn until a picture is uploaded.
+const FORMS = [{ ...F('albion', 'melusine', 'Mélusine (Albion)', 10, 'Albion'), color: '#7c9cc4' }];
+// Familiars can't go in a Party. sym = the symbol drawn if there's no picture. file = the start of its picture's name, if it isn't the Familiar's own name.
 const T = (id, name, power, color, sym, extra) => ({ id, name, cls: null, stars: null, metal: 'gold', cost: null, power, color, sym, kw: null, np: null, text: '', traits: [], token: true, ...extra });
 const TOKENS = [
-  T('persona', 'Persona', 1, '#4b4a5e', 'mask'), T('horror', 'Sea Horror', 1, '#5c3a78', 'swirl', { short: 'Horror' }), T('ninja', 'Fuuma Ninja', 2, '#7a3038', 'star', { short: 'Ninja' }), T('golem', 'Golem', 4, '#7d6532', 'gear'),
-  T('dtw', 'Dragon Tooth Warrior', 3, '#6d6a5c', 'skull', { short: 'Tooth Warrior' }), T('soldier', 'Soldier', 2, '#8a5a2c', 'sword'), T('wyvern', 'Wyvern', 3, '#3f6a4c', 'wing'),
+  T('persona', 'Persona', 1, '#77759a', 'mask', { file: 'hassan' }), T('horror', 'Sea Horror', 1, '#7d62a6', 'swirl', { short: 'Horror' }), T('ninja', 'Fuuma Ninja', 2, '#a05560', 'star', { short: 'Ninja' }), T('golem', 'Golem', 4, '#5c6f86', 'gear'),
+  T('dtw', 'Dragon Tooth Warrior', 3, '#4c4a5e', 'skull', { short: 'Warrior' }), T('soldier', 'Soldier', 2, '#5a7396', 'sword'), T('wyvern', 'Wyvern', 3, '#6f86a8', 'wing'),
 ];
 // What an opponent sees in place of a servant with a Hidden True Name.
 const HIDDEN = { id: 'hidden', name: 'Hidden Assassin', short: 'Hidden', cls: 'Assassin', stars: 2, metal: 'bronze', cost: null, power: 0, kw: null, np: null, traits: [], text: 'This servant’s True Name is hidden. Its Power isn’t counted in the total you see.', hidden: true };
@@ -114,13 +114,13 @@ const STAGES = [
   S('mictlan', 'Nahui Mictlan', 'place', 'After turn 4, each player returns one of their destroyed cards here at random.', '#5a9a4a', '#1f3524'),
   S('id', 'Id', 'place', 'Cards can’t move away from here.', '#5a4a7c', '#19142c'),
   S('archetype', 'Archetype Inception', 'place', 'Familiars can’t be added here.', '#b07a9c', '#3a2850'),
-  S('rashomon', 'Rashomon', 'place', 'Cards here with the Evil trait have +2 Power.', '#a03c50', '#2c1230'),
+  S('ogawa', 'Ogawa Apartments', 'place', 'Cards here with the Evil trait have +2 Power.', '#a03c50', '#2c1230'),
   S('honnouji', 'Honnouji', 'place', 'End of turn: the weakest card on each side here is Burned (-1 Power).', '#d0662c', '#48161c'),
-  S('vegas', 'Las Vegas', 'place', 'The first card each player plays here gets +4 or -2 Power at random.', '#c08a2c', '#5c1c48'),
+  S('kumano', 'Kumano Hot Springs', 'place', 'End of turn: weakened cards here are restored to their printed Power.', '#4f9a8c', '#1f3f4c'),
   S('csejte', 'Csejte Castle', 'place', 'Cards here with the Female trait have +1 Power.', '#b04a70', '#38183c'),
   S('agartha', 'Agartha', 'mission', 'Master Mission: have the most different classes here.', '#4a8fa8', '#17324c'),
   S('chaldea', 'Chaldea', 'mission', 'Master Mission: have the most different traits here.', '#7f9cb8', '#2c4260'),
-  S('onigashima', 'Onigashima', 'mission', 'Master Mission: have the single strongest card here.', '#a8483c', '#341830'),
+  S('tunguska', 'Tunguska Sanctuary', 'mission', 'Master Mission: have the single strongest card here.', '#a8483c', '#341830'),
   S('luluhawa', 'Luluhawa', 'mission', 'Master Mission: have the most cards here.', '#2f9ca8', '#1c4a70'),
   S('papermoon', 'Paper Moon', 'mission', 'Master Mission: have the lowest Power here, with at least one card.', '#6a70b8', '#1c1c44'),
   S('trinity', 'Trinity Metatronius', 'mission', 'Master Mission: have the most cards with the Lawful trait here.', '#b0a068', '#3c3250'),
@@ -128,12 +128,12 @@ const STAGES = [
 
 // places = the Party's 3 Rayshift Points
 const DECKS = [
-  { id: 'destroy', name: 'Mad Enhancement', style: 'Destroy and Weaken', plan: 'Sacrifice small cards to hurt your opponent, and let Heracles and Spartacus grow from every blow.', face: 'heracles', places: ['mictlan', 'honnouji', 'onigashima'], cards: ['angra', 'mephisto', 'hundred', 'robin', 'spartacus', 'fran', 'jack', 'lubu', 'medusa', 'heracles', 'shuten', 'mordred'] },
+  { id: 'destroy', name: 'Mad Enhancement', style: 'Destroy and Weaken', plan: 'Sacrifice small cards to hurt your opponent, and let Heracles and Spartacus grow from every blow.', face: 'heracles', places: ['mictlan', 'honnouji', 'tunguska'], cards: ['angra', 'mephisto', 'hundred', 'robin', 'spartacus', 'fran', 'jack', 'lubu', 'medusa', 'heracles', 'shuten', 'mordred'] },
   { id: 'discard', name: 'King’s Treasury', style: 'Discard and Ramp', plan: 'Throw cards away to feed Jeanne Alter, build up Mana, and pull your best discard back out with Gilgamesh.', face: 'gil', places: ['yuga', 'america', 'olympus'], cards: ['billy', 'teach', 'marie', 'emiya', 'edison', 'irisviel', 'jalter', 'lip', 'karna', 'siegfried', 'gil', 'qin'] },
   { id: 'ongoing', name: 'Knights and Kings', style: 'Ongoing and Control', plan: 'Stack Ongoing NPs, guard them with Jeanne, and finish with Artoria.', face: 'artoria', places: ['camelot', 'septem', 'trinity'], cards: ['leonidas', 'andersen', 'anastasia', 'nero', 'georgios', 'gawain', 'ozy', 'vlad', 'waver', 'jeanne', 'siegfried', 'artoria'] },
   { id: 'move', name: 'Wild Hunt', style: 'Move and Weaken', plan: 'Keep your cards moving so Atalanta’s arrows never stop, and bring out Albion when it counts.', face: 'melusine', places: ['shinjuku', 'solomon', 'luluhawa'], cards: ['ushi', 'mozart', 'astolfo', 'robin', 'anastasia', 'atalanta', 'emiya', 'achilles', 'medusa', 'drake', 'melusine', 'bb'] },
   { id: 'swarm', name: 'Army of the King', style: 'Swarm', plan: 'Fill every location with Familiars, then let Iskandar lead them all.', face: 'iskandar', places: ['babylonia', 'orleans', 'septem'], cards: ['leonidas', 'marie', 'andersen', 'hundred', 'gilles', 'kotarou', 'nero', 'avicebron', 'waver', 'semiramis', 'jeanne', 'iskandar'] },
-  { id: 'weaken', name: 'Night Raid', style: 'Weaken and Control', plan: 'Poison and Curse everything your opponent plays, and shut the door behind them with Kama and Vlad.', face: 'morgan', places: ['london', 'rashomon', 'fuyuki'], cards: ['robin', 'anastasia', 'kama', 'jack', 'cursedarm', 'medea', 'vlad', 'medusa', 'lip', 'shuten', 'morgan', 'bb'] },
+  { id: 'weaken', name: 'Night Raid', style: 'Weaken and Control', plan: 'Poison and Curse everything your opponent plays, and shut the door behind them with Kama and Vlad.', face: 'morgan', places: ['london', 'ogawa', 'fuyuki'], cards: ['robin', 'anastasia', 'kama', 'jack', 'cursedarm', 'medea', 'vlad', 'medusa', 'lip', 'shuten', 'morgan', 'bb'] },
   { id: 'reveal', name: 'Mage’s Association', style: 'On Reveal', plan: 'Chain On Reveal NPs, repeat the best one with Shakespeare, and set them all off again with Tamamo.', face: 'tamamo', places: ['solomon', 'okeanos', 'agartha'], cards: ['mozart', 'andersen', 'marie', 'robin', 'anastasia', 'jack', 'shakespeare', 'waver', 'avicebron', 'medusa', 'irisviel', 'tamamo'] },
 ];
 
@@ -143,9 +143,11 @@ const DECKS = [
 const key = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 function folder(d) { const out = {}; let l = []; try { l = fs.readdirSync(path.join(__dirname, '../public/img', d)); } catch {} for (const f of l) { const m = f.match(/^(.+)\.(png|webp|jpe?g)$/i); if (m && (!out[key(m[1])] || !/webp$/i.test(f))) out[key(m[1])] = `${d}/${f}`; } return out; }
 function art() {
-  const full = folder('full'), face = folder('face'), loc = folder('locations'), emb = folder('emblems'), find = (l, c) => l[key(c.name)] || l[key(c.short || '')] || l[key(c.id)] || null;
+  const full = folder('full'), face = folder('face'), sum = folder('summons'), loc = folder('locations'), emb = folder('emblems'), find = (l, c) => l[key(c.name)] || l[key(c.short || '')] || l[key(c.id)] || null;
   const cards = {}, stages = {};
   for (const c of [...CARDS, ...FORMS, ...TOKENS]) { const b = c.form && CARDS.find(x => x.id === c.form); cards[c.id] = { full: find(full, c) || (b && find(full, b)), face: find(face, c) || (b && !find(full, c) && find(face, b)) || null }; }
+  // Summons: every picture whose name starts with the Familiar's name is a variant, and the game picks one at random for each copy.
+  for (const c of [...FORMS, ...TOKENS]) { const k = key(c.file || c.name), l = Object.keys(sum).filter(f => f.startsWith(k)).sort().map(f => sum[f]); if (l.length) cards[c.id].summons = l; }
   for (const s of STAGES) stages[s.id] = { scene: loc[key(s.name)] || null, emblem: emb[key(s.name)] || null };
   return { cards, stages };
 }

@@ -21,7 +21,7 @@ function margin(g, s, i, C) {
   const t = C.tot[s], d = t[i] - t[1 - i], m = E.mission(g, s, C); if (!m) return d;
   const a = m[i], b = m[1 - i], id = g.stages[s].id;
   if (id === 'papermoon') return a === null ? (b === null ? 0 : -6) : b === null ? 6 : -d;
-  return (id === 'onigashima' ? a - b : id === 'chaldea' ? 1.2 * (a - b) : 4 * (a - b)) + 0.25 * d;
+  return (id === 'tunguska' ? a - b : id === 'chaldea' ? 1.2 * (a - b) : 4 * (a - b)) + 0.25 * d;
 }
 function score(g, i, slot) {
   const C = E.compute(g), left = g.last - g.turn, P = g.p[i]; let v = 0;

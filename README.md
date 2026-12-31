@@ -98,7 +98,7 @@ Name each file as listed below, as png, jpg or webp. Capitals, spaces, accents a
 | 309 | Morgan | Morgan |
 | 312 | Mélusine | Melusine |
 
-These also have art slots, and use a drawn symbol or the original servant's art until then: Melusine Albion, Persona, Sea Horror, Fuuma Ninja, Golem, Dragon Tooth Warrior, Soldier, Wyvern.
+Transformed servants and Familiars use `public/img/summons`, for both the small and full card. Pictures with a clear background work best. A Familiar can have several: add a dash and any word, such as `soldier-archer`, and the game picks one at random for each copy. Persona files start with `hassan`. Names: Melusine Albion, Persona, Sea Horror, Fuuma Ninja, Golem, Dragon Tooth Warrior, Soldier, Wyvern.
 
 | Location | File name | Now showing |
 | --- | --- | --- |
@@ -123,18 +123,18 @@ These also have art slots, and use a drawn symbol or the original servant's art 
 | Olympus | Olympus | Emblem |
 | Avalon le Fae | Avalon le Fae | Emblem |
 | Nahui Mictlan | Nahui Mictlan | Emblem |
-| Id | Id | Drawn symbol |
-| Archetype Inception | Archetype Inception | Drawn symbol |
-| Rashomon | Rashomon | Drawn symbol |
-| Honnouji | Honnouji | Drawn symbol |
-| Las Vegas | Las Vegas | Drawn symbol |
-| Csejte Castle | Csejte Castle | Drawn symbol |
+| Id | Id | Picture |
+| Archetype Inception | Archetype Inception | Picture |
+| Ogawa Apartments | Ogawa Apartments | Drawn symbol |
+| Honnouji | Honnouji | Picture |
+| Kumano Hot Springs | Kumano Hot Springs | Drawn symbol |
+| Csejte Castle | Csejte Castle | Picture |
 | Agartha | Agartha | Emblem |
 | Chaldea | Chaldea | Picture |
-| Onigashima | Onigashima | Drawn symbol |
-| Luluhawa | Luluhawa | Drawn symbol |
-| Paper Moon | Paper Moon | Drawn symbol |
-| Trinity Metatronius | Trinity Metatronius | Drawn symbol |
+| Tunguska Sanctuary | Tunguska Sanctuary | Drawn symbol |
+| Luluhawa | Luluhawa | Picture |
+| Paper Moon | Paper Moon | Picture |
+| Trinity Metatronius | Trinity Metatronius | Picture |
 
 ## Accounts
 

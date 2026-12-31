@@ -25,9 +25,10 @@ let faces = null;
 function homeFaces() { if (faces) return faces; const pool = D.cards.filter(c => D.art[c.id].full); faces = []; while (faces.length < 3) faces.push(pool.splice(Math.random() * pool.length | 0, 1)[0].id); return faces; }
 function tileArt(id) { const [x, y] = D.faces[id]; return `<i class="tileArt" aria-hidden="true"><img src="${enc(D.art[id].full)}" alt="" draggable="false" style="object-position:${x}% ${y}%"></i>`; }
 // Small cards use the servant's face portrait; the full card uses the full art. Until a portrait is uploaded, the small card zooms in on the face in the full art.
-function picture(id, full, lazy) {
+function picture(id, full, lazy, u) {
   const a = D.art[id] || {}, d = card[id], l = lazy ? 'loading="lazy"' : '', img = (src, cls, css = '') => `<span class="art ${cls}"><img src="${enc(src)}" alt="" draggable="false" ${l} style="${css}"></span>`;
   if (d.hidden) return `<span class="art"><img class="cc" src="${classCard(d.metal + ' ' + d.cls)}" alt="" draggable="false"></span>`;
+  if (a.summons) return img(a.summons[variant(u, a.summons.length)], 'sprite');   // summons are cut-out figures, shown whole
   if (full) { if (a.full) return img(a.full, 'whole'); if (a.face) return img(a.face, 'whole'); }
   else { if (a.face) return img(a.face, 'portrait'); if (a.full) {   // put the face [x, y] near the middle of the window
     const [fx, fy, z] = D.faces[id] || [50, 22, 230], k = z / 118, w = 1 / k, h = .752 / k, at = (f, n, mid) => Math.max(0, Math.min(100, (f / 100 - mid * n) / (1 - n) * 100)), x = at(fx, w, .5), y = at(fy, h, .5), oy = (fy / 100 - .376) / .248;
@@ -35,13 +36,15 @@ function picture(id, full, lazy) {
     return img(a.full, 'zoomed', `object-position:50% ${Math.max(0, Math.min(1, oy)) * 100}%;transform-origin:${x}% ${yy * 100}%;transform:scale(${k})`); } }
   return `<span class="art drawn"><svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">${SYM[d.sym] || SYM.star}</svg></span>`;
 }
+// which picture a summon uses: random for each copy, but the same for both players and all match long
+const variant = (u, n) => { let h = Math.imul((u || 0) + 1 + (st && st.match || 0) * 977, 0x9E3779B1); h ^= h >>> 15; h = Math.imul(h, 0x85EBCA6B); return ((h ^ (h >>> 13)) >>> 0) % n; };
 const classCard = b => `img/classcards/${encodeURIComponent(b.toLowerCase())}.webp`;
 const backOf = c => c.b || `${card[c.i].metal} ${card[c.i].cls}`;
 const EFF = { Curse: 'curse', Poison: 'poison', Burn: 'burn', Bleed: 'bleed', Drain: 'drain', 'NP Seal': 'np seal' };
 const effIcon = e => `<img src="img/effects/${encodeURIComponent(EFF[e])}.webp" alt="${e}" draggable="false">`;
 function cardHTML(id, o = {}) {
   const d = card[id], p = o.p ?? d.power, diff = p - d.power;
-  return `<div class="card m-${d.metal} ${d.token ? 'extra' : ''} ${o.cls || ''}" style="--c:${colorOf(d)}">${picture(id, o.full, o.lazy)}` +
+  return `<div class="card m-${d.metal} ${d.token ? 'extra' : ''} ${o.cls || ''}" style="--c:${colorOf(d)}">${picture(id, o.full, o.lazy, o.u)}` +
     (o.cost !== undefined && o.cost !== null ? `<span class="cost">${o.cost}</span>` : '') + (o.mask ? `<span class="eye">${ICON.eye}</span>` : '') + (o.can ? `<span class="can">${o.can === 'mv' ? ICON.move : ICON.act}</span>` : '') + (o.tag ? `<span class="tag">${o.tag}</span>` : '') +
     `<span class="pow r-${d.hidden ? 'e' : rankOf(p).id} ${d.hidden ? '' : diff > 0 ? 'hi' : diff < 0 ? 'lo' : ''}">${d.hidden ? '?' : p}</span>${clsIcon(d)}${o.eff && o.eff.length ? `<span class="effs">${o.eff.map(effIcon).join('')}</span>` : ''}<span class="nm">${esc(nameOf(id))}</span></div>`;
 }
@@ -54,7 +57,7 @@ function cardPop(id, o = {}, actions = '', from = null) {
   const d = card[id], e = $('#sheet'), p = o.p ?? d.power, kw = { reveal: 'On Reveal', ongoing: 'Ongoing', destroyed: 'When Destroyed', discarded: 'When Discarded', activate: 'Activate', hidden: 'Hidden True Name', guts: 'Guts', end: 'End of Turn', transform: 'Transform', move: 'Move', cost: 'Cost' }[d.kw];
   const notes = [o.mask && `${st && st.spec ? 'The opponent sees' : 'Your opponent sees'} only a hidden ${d.cls}.`, ...(o.eff || []).map(x => ({ Curse: 'Cursed', Poison: 'Poisoned', Burn: 'Burned', Bleed: 'Bleeding', Drain: 'Drained', 'NP Seal': 'NP Sealed' })[x]).map((n, k) => `${effIcon(o.eff[k])}${n}`), p !== d.power && !d.hidden && `Printed Power is ${d.power}.`].filter(Boolean);
   const facts = d.hidden ? ['Power unknown'] : [d.token ? 'Familiar' : null, d.cost !== null ? `Cost ${o.cost ?? d.cost}` : null, `Power ${p}`, `Rank ${rankOf(p).name}`].filter(Boolean);
-  e.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${esc(d.name)}"><button class="flipper" data-act="turn" aria-label="Flip the card"><span class="face front">${cardHTML(id, { full: 1, p, cost: o.cost ?? d.cost })}</span>
+  e.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${esc(d.name)}"><button class="flipper" data-act="turn" aria-label="Flip the card"><span class="face front">${cardHTML(id, { full: 1, u: o.u, p, cost: o.cost ?? d.cost })}</span>
     <span class="face rear" style="--c:${colorOf(d)}"><span class="rearTop"><b>${esc(d.name)}</b>${stars(d)}${facts.map(f => `<i>${f}</i>`).join('')}</span>${d.np ? `<span class="jn">${esc(d.np)}</span>` : ''}${kw ? `<span class="kw">${kw}</span>` : ''}<span class="txt">${esc(textOf(id).replace(/^(On Reveal|Ongoing|When Destroyed|When Discarded|End of Turn|Transform|Activate|Move|Guts|Hidden True Name): /, '').replace(/^./, c => c.toUpperCase()))}</span>${notes.map(n => `<span class="note">${n}</span>`).join('')}<span class="traits">${d.cls ? `<i class="isCls">${clsIcon(d)}${d.cls}</i>` : ''}${d.traits.map(x => `<i>${esc(x)}</i>`).join('')}</span></span></button>
     <div class="btns">${actions}<button class="btn" data-act="close">Close</button></div></div>`;
   e.hidden = false; e.classList.add('pop'); popCard = o.hand || null;
@@ -209,10 +212,10 @@ function battle() {
   const slot = (c, mine) => { if (!c) return '<div class="slot"></div>'; const h = hot.has(c.u) ? `hot ${P.kind}` : '';
     if (c.staged) return `<button class="slot" data-staged="${c.u}" aria-label="${esc(card[c.i].name)}, not played yet">${cardHTML(c.i, { p: c.p, cost: c.cost, cls: 'soon' })}</button>`;
     if (!c.up) return `<div class="slot" data-u="${c.u}"><div class="card back ${mine ? 'mine' : ''}"><img src="${classCard(c.b)}" alt=""></div></div>`;
-    const o = { p: c.p, muted: c.m, mask: c.k, can: mine && !lock && !c.plan ? (c.mv ? 'mv' : c.ac ? 'ac' : '') : '', tag: c.plan, eff: c.f, cls: c.plan ? 'soon' : '' };
+    const o = { u: c.u, p: c.p, muted: c.m, mask: c.k, can: mine && !lock && !c.plan ? (c.mv ? 'mv' : c.ac ? 'ac' : '') : '', tag: c.plan, eff: c.f, cls: c.plan ? 'soon' : '' };
     return `<button class="slot ${h}" data-look="${c.i}" data-u="${c.u}" aria-label="${esc(card[c.i].name)}, ${c.i === 'hidden' ? 'unknown' : c.p} Power${o.can ? ', can act this turn' : ''}${c.plan ? `, ${c.plan}` : ''}">${cardHTML(c.i, o)}</button>`; };
   const lanes = v.stages.map((s, k) => {
-    const mine = lock ? s.me : plan(v, k), d = s.id && stage[s.id], opening = P && P.kind === 'stage' && k === v.turn - 1, tot = (n, m, c) => `<span class="tot ${c} ${(c === 'm' ? s.w > 0 : s.w < 0) ? 'win' : ''}">${n}${s.q ? `<small>${s.id !== 'papermoon' ? `${m} ${{ luluhawa: m === 1 ? 'Card' : 'Cards', onigashima: 'Best', agartha: m === 1 ? 'Class' : 'Classes', chaldea: m === 1 ? 'Trait' : 'Traits', trinity: 'Lawful' }[s.id]}` : 'Lowest Wins'}</small>` : ''}</span>`;
+    const mine = lock ? s.me : plan(v, k), d = s.id && stage[s.id], opening = P && P.kind === 'stage' && k === v.turn - 1, tot = (n, m, c) => `<span class="tot ${c} ${(c === 'm' ? s.w > 0 : s.w < 0) ? 'win' : ''}">${n}${s.q ? `<small>${s.id !== 'papermoon' ? `${m} ${{ luluhawa: m === 1 ? 'Card' : 'Cards', tunguska: 'Best', agartha: m === 1 ? 'Class' : 'Classes', chaldea: m === 1 ? 'Trait' : 'Traits', trinity: 'Lawful' }[s.id]}` : 'Lowest Wins'}</small>` : ''}</span>`;
     return `<div class="lane ${opening ? 'lit' : ''} ${s.no && !lock ? 'barred' : ''}" data-lane="${k}"><div class="slots">${[2, 3, 0, 1].map(i => slot(s.foe[i], 0)).join('')}</div>
       <div class="mid">${tot(s.t[1], s.q && s.q[1], 'f')}${d ? `<button class="stage ${d.tier}" data-stage="${d.id}" style="--a:${d.a};--b:${d.b}">${favArt(d)}<b>${d.name}</b><span>${d.text}</span></button>` : `<div class="stage shut"><b>Hidden</b><span>Opens on turn ${k + 1}</span></div>`}${tot(s.t[0], s.q && s.q[0], 'm')}</div>
       <div class="slots my">${[0, 1, 2, 3].map(i => slot(mine[i], 1)).join('')}</div></div>`;
@@ -356,7 +359,7 @@ document.addEventListener('click', e => {
     const v = view(), k = v.stages.findIndex(t => [...t.me, ...t.foe].some(x => x.u === +d.u)), c = [...v.stages[k].me, ...v.stages[k].foe].find(x => x.u === +d.u), p = planned(c.u), own = v.stages[k].me.includes(c); let acts = '';
     const lanes = how => `<p>Move To</p><div class="where two">${[0, 1, 2].filter(t => t !== k).map(t => `<button class="btn go" data-use="${c.u}" data-how="${how}" data-to="${t}" ${spaceAt(v, t) > 0 ? '' : 'disabled'}>${laneName(v, t)}</button>`).join('')}</div>`;
     if (own && !locked()) acts = p ? `<button class="btn go" data-unstage="${c.u}">Cancel ${p.mv ? 'Move' : 'Activate'}</button>` : c.mv ? lanes('mv') : c.ac ? (`<button class="btn go" data-use="${c.u}" data-how="act">Activate</button>`) : '';
-    return cardPop(d.look, { p: c.p, mask: c.k, eff: c.f }, acts, b);
+    return cardPop(d.look, { u: c.u, p: c.p, mask: c.k, eff: c.f }, acts, b);
   }
   if (d.use) return use(+d.use, d.how, d.to === undefined ? undefined : +d.to);
   if (d.stage) { const s = stage[d.stage]; return sheet(head(s.name) + (s.img.scene ? `<img class="sceneBig" src="${enc(s.img.scene)}" alt="">` : '') + `<p>${s.text}</p>${s.tier === 'mission' ? '<p class="hint">If the Master Mission is tied, higher total Power wins.</p>' : ''}`); }

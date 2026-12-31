@@ -17,6 +17,7 @@ const ids = (g, s, i = 0) => g.stages[s].side[i].map(c => c.id), count = (g, id,
 
 t('pool', () => { eq(D.CARDS.length, 54); assert(D.DECKS.every(d => D.validDeck(d.cards) && D.validPlaces(d.places) && d.places.length === 3)); eq(new Set(D.DECKS.flatMap(d => d.cards)).size, 54); for (const s of new Set(D.CARDS.map(c => c.style))) eq(D.CARDS.filter(c => c.style === s).length, 6); });
 t('every card has its own NP, FGO number and full traits', () => { eq(new Set(D.CARDS.map(c => c.np)).size, 54); eq(new Set(D.CARDS.map(c => c.no)).size, 54); for (const c of D.CARDS) { eq(c.traits.filter(x => ['Man', 'Earth', 'Sky', 'Star'].includes(x)).length, 1, c.id); assert(D.CLASSES[c.cls], c.id); assert(D.FACES[c.id], c.id); } });
+t('art: portraits for every servant, and summon variants', () => { const a = D.art().cards; for (const c of D.CARDS) assert(a[c.id].face && a[c.id].full, c.id); for (const c of [...D.FORMS, ...D.TOKENS]) eq(a[c.id].summons.length, ['persona', 'dtw', 'soldier'].includes(c.id) ? 3 : 1, c.id); });
 t('every trait an NP or location names exists on a card', () => { const all = new Set(D.CARDS.flatMap(c => c.traits)); for (const x of ['King', 'Roman', 'Man', 'Round Table', 'Female', 'Arthur', 'Evil', 'Lawful']) assert(all.has(x), x); });
 t('mephisto, angra', () => { const g = b(); put(g, 0, 0, 'angra'); put(g, 0, 1, 'siegfried', 'bb', 'marie'); play(g, 0, ['mephisto', 0]); eq(ids(g, 0), ['mephisto']); eq(P(g, 'bb', 1), 5); eq(P(g, 'marie', 1), 1); eq(P(g, 'siegfried', 1), 9); });
 t('mephisto needs a sacrifice', () => { const g = b(); put(g, 0, 1, 'bb'); play(g, 0, ['mephisto', 0]); eq(P(g, 'bb', 1), 9); });
@@ -46,17 +47,18 @@ t('moves', () => { const g = b(); const [a, m] = put(g, 0, 0, 'achilles', 'melus
 t('astolfo', () => { const g = b(); put(g, 1, 0, 'melusine'); play(g, 0, ['astolfo', 0]); eq(ids(g, 0), ['astolfo', 'albion']); eq(P(g, 'albion'), 10); });
 t('locations', () => {
   const at = (id, c, i = 0) => { const g = b([id, 'atlantis', 'atlantis']); put(g, 0, i, c); return P(g, c, i); };
-  eq([at('septem', 'marie'), at('london', 'marie'), at('babylonia', 'golem'), at('camelot', 'nero'), at('shimosa', 'nero'), at('seraph', 'bb'), at('seraph', 'marie'), at('olympus', 'bb'), at('rashomon', 'jack'), at('csejte', 'jack')], [3, 1, 7, 5, 5, 11, 2, 12, 5, 4]);
+  eq([at('septem', 'marie'), at('london', 'marie'), at('babylonia', 'golem'), at('camelot', 'nero'), at('shimosa', 'nero'), at('seraph', 'bb'), at('seraph', 'marie'), at('olympus', 'bb'), at('ogawa', 'jack'), at('csejte', 'jack')], [3, 1, 7, 5, 5, 11, 2, 12, 5, 4]);
   let g = b(['fuyuki', 'atlantis', 'atlantis']); play(g, 0, ['bb', 0]); g = b(['fuyuki', 'atlantis', 'atlantis']); play(g, 0, ['marie', 0], ['teach', 0]); eq(ids(g, 0), ['teach']);
   g = b(['solomon', 'atlantis', 'atlantis']); play(g, 0, ['marie', 0]); eq(g.p[0].bonus, 2);
   g = b(['avalon', 'atlantis', 'atlantis']); put(g, 0, 1, 'marie'); play(g, 0, ['robin', 0], ['morgan', 0]); eq(P(g, 'marie', 1), 2);
   g = b(['sin', 'atlantis', 'atlantis']); put(g, 0, 0, 'angra'); play(g, 0, ['mephisto', 0]); eq(count(g, 'angra'), 1);
   g = b(['russia', 'honnouji', 'atlantis']); put(g, 0, 0, 'marie', 'bb'); put(g, 1, 0, 'robin', 'gil'); E.reveal(g, [[], []]); eq([P(g, 'marie'), P(g, 'bb'), P(g, 'robin'), P(g, 'gil')], [2, 10, 1, 7]);
+  g = b(['kumano', 'atlantis', 'atlantis']); put(g, 0, 1, 'bb'); play(g, 0, ['robin', 0]); eq([P(g, 'bb', 1), g.stages[0].side[1][0].st], [9, []]);
   g = b(['mictlan', 'atlantis', 'atlantis']); g.p[0].fallen = ['bb']; E.reveal(g, [[], []]); eq(count(g, 'bb'), 1);
   g = b(['gotter', 'atlantis', 'atlantis']); hand(g, 0, 'bb'); g.p[0].energy = 9; assert(E.check(g, 0, [{ uid: g.p[0].hand[0].uid, s: 0 }]));
 });
 t('master missions', () => { const m = (id, a, c) => { const g = b([id, 'atlantis', 'atlantis']); put(g, 0, 0, ...a); put(g, 0, 1, ...c); return E.holder(g, 0, E.compute(g)); };
-  eq([m('agartha', ['marie', 'medea'], ['bb']), m('chaldea', ['artoria'], ['bb']), m('onigashima', ['marie', 'marie'], ['bb']), m('luluhawa', ['marie', 'medea'], ['bb']), m('papermoon', ['marie'], ['bb']), m('papermoon', [], ['bb']), m('trinity', ['leonidas'], ['bb'])], [0, 0, 1, 0, 0, 1, 0]); });
+  eq([m('agartha', ['marie', 'medea'], ['bb']), m('chaldea', ['artoria'], ['bb']), m('tunguska', ['marie', 'marie'], ['bb']), m('luluhawa', ['marie', 'medea'], ['bb']), m('papermoon', ['marie'], ['bb']), m('papermoon', [], ['bb']), m('trinity', ['leonidas'], ['bb'])], [0, 0, 1, 0, 0, 1, 0]); });
 
 for (const id in real) D.byId[id].power = real[id];   // the random matches use the real numbers
 // random matches with random decks: nothing may break, repeat or leak

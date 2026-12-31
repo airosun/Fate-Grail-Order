@@ -229,3 +229,5 @@ body { background: radial-gradient(120% 70% at 50% 0, #1c2f63 0, #101a36 60%) fi
 @media (min-width: 800px) { .tileArt { left: 0; -webkit-mask: linear-gradient(#000 45%, #0002 82%); mask: linear-gradient(#000 45%, #0002 82%); } .tileArt img { left: 0; top: 0; height: 100%; transform: none; } }
 .hc.no .art, .pool .card.in .art { filter: grayscale(.85) brightness(.5); } .pool .card.in .art { filter: brightness(.55); }
 @media (max-width: 799px) { .title { background-size: auto 112px; background-position: right 12px bottom 6px; } .title p { max-width: 24ch; } }
+.art.sprite { background: radial-gradient(circle at 50% 45%, #ffffff5e, #fff0 72%); } .art.sprite img { object-fit: contain; object-position: 50% 100%; padding: 5px 4px 1px; filter: drop-shadow(0 0 2px #fff9); } .front .art.sprite img { padding: 54px 16px 10px; }
+.stage .scene, .favRow .scene { filter: brightness(.4); }
