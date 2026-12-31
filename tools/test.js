@@ -2,6 +2,9 @@
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path'), E = require('../src/engine'), D = require('../src/cards');
 const PLAIN = ['atlantis', 'atlantis', 'atlantis'], eq = assert.deepEqual;   // Atlantis is quiet until turn 5
+// Rule checks use fixed Power values, so tuning a card in cards.js doesn't break them.
+const real = {}, FIX = {mephisto: 3, angra: 1, fran: 3, spartacus: 3, lubu: 4, heracles: 5, billy: 1, teach: 3, emiya: 3, jalter: 4, karna: 5, gil: 7, leonidas: 1, nero: 3, gawain: 4, ozy: 4, jeanne: 7, artoria: 6, mozart: 1, andersen: 3, medea: 3, shakespeare: 4, waver: 3, tamamo: 7, hundred: 1, gilles: 1, kotarou: 3, avicebron: 4, semiramis: 4, iskandar: 6, robin: 2, cursedarm: 3, jack: 3, medusa: 4, shuten: 5, morgan: 6, anastasia: 2, georgios: 4, kama: 2, vlad: 4, lip: 5, bb: 9, marie: 2, irisviel: 3, edison: 3, siegfried: 9, mordred: 9, qin: 9, ushi: 1, astolfo: 2, atalanta: 3, achilles: 5, drake: 6, melusine: 5, albion: 9, golem: 5};
+for (const [id, p] of Object.entries(FIX)) { real[id] = D.byId[id].power; D.byId[id].power = p; }
 let n = 0; const t = (name, f) => { try { f(); } catch (e) { console.error('FAILED:', name); throw e; } n++; };
 function b(stages = PLAIN, turn = 4) { const g = E.newGame([D.DECKS[0].cards, D.DECKS[1].cards], ['A', 'B'], 7, stages); g.p.forEach(P => { P.hand = []; P.energy = 0; }); g.turn = turn; g.stages.forEach(s => { s.open = true; s.side = [[], []]; }); g.first = 0; g.steps = []; return g; }
 const card = (g, id, o = 0) => ({ uid: ++g.uid, id, o, mod: 0, up: true, turn: 1, seq: ++g.seq });
@@ -55,6 +58,7 @@ t('locations', () => {
 t('master missions', () => { const m = (id, a, c) => { const g = b([id, 'atlantis', 'atlantis']); put(g, 0, 0, ...a); put(g, 0, 1, ...c); return E.holder(g, 0, E.compute(g)); };
   eq([m('agartha', ['marie', 'medea'], ['bb']), m('chaldea', ['artoria'], ['bb']), m('onigashima', ['marie', 'marie'], ['bb']), m('luluhawa', ['marie', 'medea'], ['bb']), m('papermoon', ['marie'], ['bb']), m('papermoon', [], ['bb']), m('trinity', ['leonidas'], ['bb'])], [0, 0, 1, 0, 0, 1, 0]); });
 
+for (const id in real) D.byId[id].power = real[id];   // the random matches use the real numbers
 // random matches with random decks: nothing may break, repeat or leak
 const M = 4000, used = new Set(); let steps = 0;
 for (let k = 0; k < M; k++) {
