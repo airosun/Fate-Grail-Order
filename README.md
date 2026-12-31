@@ -103,35 +103,35 @@ Transformed servants and Familiars use `public/img/summons`, for both the small 
 | Location | File name | Now showing |
 | --- | --- | --- |
 | Fuyuki | Fuyuki | Picture |
-| Orleans | Orleans | Emblem |
-| Septem | Septem | Emblem |
-| Okeanos | Okeanos | Emblem |
-| London | London | Emblem |
-| E Pluribus Unum | E Pluribus Unum | Emblem |
-| Camelot | Camelot | Emblem |
-| Babylonia | Babylonia | Emblem |
-| Solomon | Solomon | Emblem |
-| Shinjuku | Shinjuku | Emblem |
-| Shimousa | Shimousa | Emblem |
-| Salem | Salem | Emblem |
-| SE.RA.PH | SERAPH | Emblem |
-| Anastasia | Anastasia | Emblem |
-| Götterdämmerung | Gotterdammerung | Emblem |
-| SIN | SIN | Emblem |
-| Yuga Kshetra | Yuga Kshetra | Emblem |
-| Atlantis | Atlantis | Emblem |
-| Olympus | Olympus | Emblem |
-| Avalon le Fae | Avalon le Fae | Emblem |
-| Nahui Mictlan | Nahui Mictlan | Emblem |
+| Orleans | Orleans | Picture |
+| Septem | Septem | Picture |
+| Okeanos | Okeanos | Picture |
+| London | London | Picture |
+| E Pluribus Unum | E Pluribus Unum | Picture |
+| Camelot | Camelot | Picture |
+| Babylonia | Babylonia | Picture |
+| Solomon | Solomon | Picture |
+| Shinjuku | Shinjuku | Picture |
+| Shimousa | Shimousa | Picture |
+| Salem | Salem | Picture |
+| SE.RA.PH | SERAPH | Picture |
+| Anastasia | Anastasia | Picture |
+| Götterdämmerung | Gotterdammerung | Picture |
+| SIN | SIN | Picture |
+| Yuga Kshetra | Yuga Kshetra | Picture |
+| Atlantis | Atlantis | Picture |
+| Olympus | Olympus | Picture |
+| Avalon le Fae | Avalon le Fae | Picture |
+| Nahui Mictlan | Nahui Mictlan | Picture |
 | Id | Id | Picture |
 | Archetype Inception | Archetype Inception | Picture |
-| Ogawa Apartments | Ogawa Apartments | Drawn symbol |
+| Ogawa Apartments | Ogawa Apartments | Picture |
 | Honnouji | Honnouji | Picture |
-| Kumano Hot Springs | Kumano Hot Springs | Drawn symbol |
+| Kumano Hot Springs | Kumano Hot Springs | Picture |
 | Csejte Castle | Csejte Castle | Picture |
-| Agartha | Agartha | Emblem |
+| Agartha | Agartha | Picture |
 | Chaldea | Chaldea | Picture |
-| Tunguska Sanctuary | Tunguska Sanctuary | Drawn symbol |
+| Tunguska Sanctuary | Tunguska Sanctuary | Picture |
 | Luluhawa | Luluhawa | Picture |
 | Paper Moon | Paper Moon | Picture |
 | Trinity Metatronius | Trinity Metatronius | Picture |
