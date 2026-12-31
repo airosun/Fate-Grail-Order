@@ -1,0 +1,163 @@
+// Every servant, Familiar, location and starter Party. Edit numbers and text here; behaviour lives in engine.js.
+'use strict';
+const fs = require('fs'), path = require('path');
+
+const RULES = { places: 3, deckSize: 12, openingHand: 3, handLimit: 7, slots: 4, turns: 6, turnSeconds: 0 /* 0 = no turn timer */ };
+// The rank shown for a card's current Power. min = lowest Power for that rank.
+const RANKS = [{ id: 'ex', name: 'EX', min: 10 }, { id: 'a', name: 'A', min: 8 }, { id: 'b', name: 'B', min: 6 }, { id: 'c', name: 'C', min: 4 }, { id: 'd', name: 'D', min: 2 }, { id: 'e', name: 'E', min: -99 }];
+// Card colour for each class. Icons are in public/img/classes, class cards in public/img/classcards.
+const CLASSES = { Saber: '#2d5aa0', Archer: '#a33a2c', Lancer: '#2f7350', Rider: '#7a4a9c', Caster: '#3f5f9a', Assassin: '#4b4a5e', Berserker: '#8c2f3a', Ruler: '#94701f', Avenger: '#5a2430', 'Moon Cancer': '#8a4672', 'Alter Ego': '#6c3f92' };
+const EXTRA = ['Ruler', 'Avenger', 'Moon Cancer', 'Alter Ego', 'Foreigner', 'Pretender', 'Shielder', 'Beast'];
+const metal = stars => stars >= 4 ? 'gold' : stars === 3 ? 'silver' : stars ? 'bronze' : 'black';
+
+// kw: reveal | ongoing | activate | hidden | end | destroyed | discarded | guts | transform | move | cost | null
+const C = (id, no, name, cls, stars, style, cost, power, kw, np, text, traits, extra) => ({ id, no, name, cls, stars, metal: metal(stars), style, cost, power, kw, np, text, traits: traits.split(', '), ...extra });
+const CARDS = [
+  C('mephisto', 35, 'Mephistopheles', 'Caster', 3, 'Destroy', 2, 3, 'reveal', 'Eine Faust: Ticktack Bomb', 'On Reveal: destroy your weakest other card here. If you do, Burn enemy cards here (-1 Power).', 'Earth, Chaotic, Evil, Male', { short: 'Mephisto' }),
+  C('angra', 107, 'Angra Mainyu', 'Avenger', 0, 'Destroy', 1, 2, 'destroyed', 'Verg Avesta', 'When Destroyed: Curse the strongest enemy card here (-3 Power).', 'Man, Chaotic, Evil, Male'),
+  C('fran', 82, 'Frankenstein', 'Berserker', 4, 'Destroy', 3, 4, 'activate', 'Blasted Tree', 'Activate: destroy this and Burn enemy cards here (-2 Power).', 'Earth, Chaotic, Balanced, Female, Mechanical', { short: 'Fran' }),
+  C('spartacus', 50, 'Spartacus', 'Berserker', 1, 'Destroy', 3, 4, 'guts', 'Crying Warmonger', 'Guts: the first time this would be destroyed, it stays with +4 Power instead.', 'Man, Neutral, Balanced, Male, Roman'),
+  C('lubu', 49, 'Lu Bu Fengxian', 'Berserker', 3, 'Destroy', 4, 5, 'reveal', 'God Force', 'On Reveal: destroy your weakest other card here. If you do, destroy the weakest enemy card here.', 'Man, Chaotic, Evil, Male, Mechanical', { short: 'Lu Bu' }),
+  C('heracles', 47, 'Heracles', 'Berserker', 4, 'Destroy', 5, 7, 'guts', 'God Hand', 'Guts: when this would be destroyed, it stays with +2 Power instead, up to 3 times.', 'Sky, Chaotic, Male, Divine, Greek Mythology Male'),
+
+  C('billy', 105, 'Billy the Kid', 'Archer', 3, 'Discard', 1, 2, 'reveal', 'Thunderer', 'On Reveal: discard a random card from your hand, then draw a card.', 'Man, Chaotic, Balanced, Male, Riding', { short: 'Billy' }),
+  C('teach', 25, 'Edward Teach', 'Rider', 2, 'Discard', 2, 4, 'reveal', 'Queen Anne’s Revenge', 'On Reveal: discard the lowest-Cost card in your hand.', 'Man, Chaotic, Evil, Male', { short: 'Blackbeard' }),
+  C('emiya', 11, 'EMIYA', 'Archer', 4, 'Discard', 3, 3, 'discarded', 'Unlimited Blade Works', 'When Discarded: join a random location with +1 Power.', 'Man, Neutral, Balanced, Male, Brynhildr’s Beloved'),
+  C('jalter', 106, 'Jeanne d’Arc (Alter)', 'Avenger', 5, 'Discard', 4, 4, 'ongoing', 'La Grondement du Haine', 'Ongoing: whenever you discard a card, this gets +2 Power.', 'Man, Chaotic, Evil, Female, Artoria-face', { short: 'Jeanne Alter' }),
+  C('karna', 85, 'Karna', 'Lancer', 5, 'Discard', 5, 6, 'reveal', 'Vasavi Shakti', 'On Reveal: discard your hand. +2 Power for each card discarded this way.', 'Sky, Lawful, Good, Male, Divine, Riding, Brynhildr’s Beloved'),
+  C('gil', 12, 'Gilgamesh', 'Archer', 5, 'Discard', 6, 8, 'reveal', 'Gate of Babylon', 'On Reveal: put the strongest card you’ve discarded into play here.', 'Sky, Chaotic, Good, Male, Divine, King'),
+
+  C('leonidas', 21, 'Leonidas I', 'Lancer', 2, 'Ongoing', 1, 1, 'ongoing', 'Thermopylae Enomotia', 'Ongoing: your opponent can’t destroy your cards here.', 'Man, Lawful, Balanced, Male, King', { short: 'Leonidas' }),
+  C('nero', 5, 'Nero Claudius', 'Saber', 4, 'Ongoing', 3, 3, 'ongoing', 'Laus Saint Claudius', 'Ongoing: your other King and Roman cards here have +2 Power.', 'Man, Chaotic, Good, Female, King, Roman, Riding, Artoria-face', { short: 'Nero' }),
+  C('gawain', 123, 'Gawain', 'Saber', 4, 'Ongoing', 4, 5, 'ongoing', 'Excalibur Galatine', 'Ongoing: +3 Power at the middle location.', 'Earth, Lawful, Good, Male, Round Table, Riding, Brynhildr’s Beloved'),
+  C('ozy', 118, 'Ozymandias', 'Rider', 5, 'Ongoing', 4, 5, 'ongoing', 'Ramesseum Tentyris', 'Ongoing: your opponent’s On Reveal NPs don’t happen here.', 'Sky, Chaotic, Balanced, Male, Divine, King, Riding, Brynhildr’s Beloved'),
+  C('jeanne', 59, 'Jeanne d’Arc', 'Ruler', 5, 'Ongoing', 5, 7, 'ongoing', 'Luminosité Eternelle', 'Ongoing: your Ongoing cards can’t be destroyed, weakened or sealed.', 'Star, Lawful, Good, Female, Artoria-face', { short: 'Jeanne' }),
+  C('artoria', 2, 'Artoria Pendragon', 'Saber', 5, 'Ongoing', 6, 8, 'ongoing', 'Excalibur', 'Ongoing: +2 Power for each of your other Ongoing cards in play.', 'Earth, Lawful, Good, Female, King, Dragon, Arthur, Round Table, Riding, Artoria-face', { short: 'Artoria' }),
+
+  C('mozart', 36, 'Wolfgang Amadeus Mozart', 'Caster', 1, 'On Reveal', 1, 1, 'reveal', 'Requiem for Death', 'On Reveal: the next On Reveal card you play gets +2 Power.', 'Star, Neutral, Good, Male, Brynhildr’s Beloved', { short: 'Mozart' }),
+  C('andersen', 33, 'Hans Christian Andersen', 'Caster', 2, 'On Reveal', 2, 2, 'reveal', 'Märchen Meines Lebens', 'On Reveal: your weakest other card here gets +3 Power.', 'Man, Lawful, Balanced, Male, Child', { short: 'Andersen' }),
+  C('medea', 31, 'Medea', 'Caster', 3, 'On Reveal', 3, 4, 'reveal', 'Rule Breaker', 'On Reveal: Seal the highest-Cost enemy card here.', 'Earth, Neutral, Evil, Female'),
+  C('shakespeare', 34, 'William Shakespeare', 'Caster', 2, 'On Reveal', 4, 3, 'reveal', 'First Folio', 'On Reveal: repeat the last On Reveal NP either player used.', 'Man, Neutral, Balanced, Male', { short: 'Shakespeare' }),
+  C('waver', 37, 'Zhuge Liang (Lord El-Melloi II)', 'Caster', 5, 'On Reveal', 4, 3, 'reveal', 'Unreturning Formation', 'On Reveal: your other cards here get +1 Power, or +2 if they have the Man trait.', 'Man, Neutral, Good, Male, Brynhildr’s Beloved', { short: 'Zhuge Liang' }),
+  C('tamamo', 62, 'Tamamo-no-Mae', 'Caster', 5, 'On Reveal', 6, 5, 'reveal', 'Eightfold Blessing of Amaterasu', 'On Reveal: the On Reveal NPs of your other cards here happen again.', 'Sky, Neutral, Evil, Female, Divine, Wild Beast', { short: 'Tamamo' }),
+
+  C('hundred', 110, 'Hassan of the Hundred Personas', 'Assassin', 3, 'Swarm', 2, 2, 'reveal', 'Zabaniya: Delusional Illusion', 'On Reveal: add a 1-Power Persona to each other location.', 'Man, Lawful, Evil, Female', { short: 'Hundred Hassan' }),
+  C('gilles', 32, 'Gilles de Rais', 'Caster', 3, 'Swarm', 2, 1, 'end', 'Prelati’s Spellbook', 'End of Turn: add a 1-Power Sea Horror here if there’s room.', 'Man, Chaotic, Evil, Male', { short: 'Gilles' }),
+  C('kotarou', 117, 'Fuuma Kotarou', 'Assassin', 3, 'Swarm', 3, 3, 'reveal', 'Immortal Chaos Brigade', 'On Reveal: add two 2-Power Fuuma Ninja here.', 'Man, Chaotic, Evil, Male', { short: 'Kotarou' }),
+  C('avicebron', 203, 'Avicebron', 'Caster', 3, 'Swarm', 4, 3, 'reveal', 'Golem Keter Malkuth', 'On Reveal: add a 4-Power Golem to another location.', 'Man, Lawful, Balanced, Male'),
+  C('semiramis', 199, 'Semiramis', 'Assassin', 5, 'Swarm', 5, 4, 'reveal', 'Hanging Gardens of Babylon', 'On Reveal: add a 3-Power Dragon Tooth Warrior to each other location.', 'Earth, Lawful, Evil, Female, Divine, King'),
+  C('iskandar', 108, 'Iskandar', 'Rider', 5, 'Swarm', 6, 6, 'reveal', 'Ionioi Hetairoi', 'On Reveal: fill your side here with 2-Power Soldiers, then your Familiars in play get +1 Power.', 'Man, Neutral, Good, Male, Divine, King, Riding, Greek Mythology Male, Brynhildr’s Beloved'),
+
+  C('robin', 13, 'Robin Hood', 'Archer', 3, 'Weaken', 2, 2, 'reveal', 'Yew Bow', 'On Reveal: Poison the strongest enemy card here (-2 Power, or -3 if it’s already weakened).', 'Man, Neutral, Good, Male, Brynhildr’s Beloved'),
+  C('cursedarm', 40, 'Hassan of the Cursed Arm', 'Assassin', 2, 'Weaken', 3, 4, 'hidden', 'Zabaniya: Delusional Heartbeat', 'Hidden True Name: your opponent sees only a class card. Activate: reveal this and Curse the strongest enemy card here (-3 Power).', 'Man, Lawful, Evil, Male', { short: 'Cursed Arm' }),
+  C('jack', 75, 'Jack the Ripper', 'Assassin', 5, 'Weaken', 3, 3, 'reveal', 'Maria the Ripper', 'On Reveal: Curse the strongest enemy card here (-2 Power, or -4 if it has the Female trait).', 'Earth, Chaotic, Evil, Female, Child', { short: 'Jack' }),
+  C('medusa', 23, 'Medusa', 'Rider', 3, 'Weaken', 4, 4, 'reveal', 'Blood Fort Andromeda', 'On Reveal: Drain 1 Power from each enemy card here.', 'Earth, Chaotic, Good, Female, Divine, Riding'),
+  C('shuten', 112, 'Shuten-Douji', 'Assassin', 5, 'Weaken', 5, 6, 'end', 'Multicolored Poison: Divine Oni’s Liquor', 'End of Turn: Poison enemy cards here (-1 Power).', 'Earth, Chaotic, Evil, Female, Divine, Dragon, Demonic, Oni', { short: 'Shuten' }),
+  C('morgan', 309, 'Morgan', 'Berserker', 5, 'Weaken', 6, 8, 'ongoing', 'Roadless Camelot', 'Ongoing: enemy cards here are Cursed (-2 Power, or -3 if they have the Round Table trait).', 'Earth, Lawful, Evil, Female, King, Fae, Artoria-face'),
+
+  C('anastasia', 201, 'Anastasia', 'Caster', 5, 'Control', 2, 2, 'reveal', 'Viy Viy Viy', 'On Reveal: Seal the last card your opponent played here if it costs 3 or less.', 'Man, Neutral, Balanced, Female'),
+  C('georgios', 29, 'Georgios', 'Rider', 2, 'Control', 3, 4, 'ongoing', 'Interfectum Dracones', 'Ongoing: enemy NPs that pick one of your cards here pick this instead.', 'Man, Lawful, Good, Male, Riding'),
+  C('kama', 239, 'Kama', 'Assassin', 5, 'Control', 3, 4, 'reveal', 'Kama Sammohana', 'On Reveal: Charm your opponent. They can’t play cards here next turn.', 'Sky, Chaotic, Evil, Female, Divine, Riding'),
+  C('vlad', 52, 'Vlad III', 'Berserker', 5, 'Control', 4, 5, 'ongoing', 'Kazikli Bey', 'Ongoing: whenever your opponent plays a card here, it Bleeds (-2 Power).', 'Earth, Chaotic, Evil, Male, King, Brynhildr’s Beloved'),
+  C('lip', 164, 'Passionlip', 'Alter Ego', 4, 'Control', 4, 5, 'reveal', 'Brynhildr Romantia', 'On Reveal: destroy the weakest enemy card here if it has 3 or less Power.', 'Earth, Lawful, Balanced, Female, Divine'),
+  C('bb', 166, 'BB', 'Moon Cancer', 4, 'Control', 6, 10, 'reveal', 'Cursed Cupid Cleanser', 'On Reveal: turn this location into a different one, never a Master Mission.', 'Man, Chaotic, Good, Female, Mechanical'),
+
+  C('marie', 26, 'Marie Antoinette', 'Rider', 4, 'Ramp', 2, 2, 'reveal', 'Guillotine Breaker', 'On Reveal: +1 Mana next turn.', 'Man, Neutral, Good, Female, King, Riding', { short: 'Marie' }),
+  C('irisviel', 111, 'Irisviel (Dress of Heaven)', 'Caster', 4, 'Ramp', 3, 4, 'reveal', 'Song of Grail', 'On Reveal: restore your weakened cards to their printed Power. +1 Mana next turn.', 'Sky, Chaotic, Good, Female, Divine', { short: 'Irisviel' }),
+  C('edison', 103, 'Thomas Edison', 'Caster', 4, 'Ramp', 3, 3, 'reveal', 'World Faith Domination', 'On Reveal: +2 Mana next turn.', 'Man, Lawful, Balanced, Male', { short: 'Edison' }),
+  C('siegfried', 6, 'Siegfried', 'Saber', 4, 'Ramp', 5, 9, 'ongoing', 'Balmung', 'Ongoing: this can’t be destroyed or weakened.', 'Earth, Chaotic, Good, Male, King, Dragon, Riding, Brynhildr’s Beloved'),
+  C('mordred', 76, 'Mordred', 'Saber', 5, 'Ramp', 6, 10, 'reveal', 'Clarent Blood Arthur', 'On Reveal: the strongest enemy card here gets -3 Power, or -6 if it has the Arthur trait.', 'Earth, Chaotic, Balanced, Female, Dragon, Round Table, Riding, Artoria-face'),
+  C('qin', 229, 'Qin Shi Huang', 'Ruler', 5, 'Ramp', 6, 9, 'cost', 'The Dominance Begins', 'Costs 1 less for each Mana you left unspent last turn.', 'Man, Lawful, Good, King', { short: 'Shi Huang Di' }),
+
+  C('ushi', 27, 'Ushiwakamaru', 'Rider', 3, 'Move', 1, 1, 'move', 'Dan-no-Ura Eight-Boat Leap', 'Move: you can move this once each turn.', 'Man, Chaotic, Balanced, Female, Genji, Riding, Brynhildr’s Beloved'),
+  C('astolfo', 94, 'Astolfo', 'Rider', 4, 'Move', 2, 2, 'reveal', 'Hippogriff', 'On Reveal: move the last card you played at another location to here with +1 Power.', 'Earth, Chaotic, Good, Riding'),
+  C('atalanta', 14, 'Atalanta', 'Archer', 4, 'Move', 3, 3, 'ongoing', 'Phoebus Catastrophe', 'Ongoing: whenever one of your cards moves, the strongest enemy card where it lands gets -1 Power.', 'Earth, Neutral, Evil, Female'),
+  C('achilles', 206, 'Achilles', 'Rider', 5, 'Move', 4, 5, 'move', 'Troias Tragoidia', 'Move: you can move this once each turn. When it moves, it gets +1 Power.', 'Earth, Lawful, Balanced, Male, Divine, Riding, Greek Mythology Male, Brynhildr’s Beloved'),
+  C('drake', 65, 'Francis Drake', 'Rider', 5, 'Move', 5, 6, 'reveal', 'Golden Wild Hunt', 'On Reveal: move your other cards here to other locations with room and give each +2 Power.', 'Star, Chaotic, Evil, Female, Riding', { short: 'Drake' }),
+  C('melusine', 312, 'Mélusine', 'Lancer', 5, 'Move', 5, 5, 'transform', 'Hollow Heart Albion', 'Transform: the first time this moves, become Mélusine (Albion), with 10 Power.', 'Earth, Neutral, Evil, Female, Dragon, Fae, Wild Beast, Brynhildr’s Beloved'),
+];
+
+// Transformed versions keep their class and traits and don't count as Familiars.
+const F = (id, from, name, power, short) => ({ ...CARDS.find(c => c.id === from), id, name, short, power, kw: null, np: null, text: '', form: from });
+const FORMS = [F('albion', 'melusine', 'Mélusine (Albion)', 10, 'Albion')];
+// Familiars can't go in a Party. sym = the symbol drawn until a picture is uploaded.
+const T = (id, name, power, color, sym, extra) => ({ id, name, cls: null, stars: null, metal: 'gold', cost: null, power, color, sym, kw: null, np: null, text: '', traits: [], token: true, ...extra });
+const TOKENS = [
+  T('persona', 'Persona', 1, '#4b4a5e', 'mask'), T('horror', 'Sea Horror', 1, '#5c3a78', 'swirl', { short: 'Horror' }), T('ninja', 'Fuuma Ninja', 2, '#7a3038', 'star', { short: 'Ninja' }), T('golem', 'Golem', 4, '#7d6532', 'gear'),
+  T('dtw', 'Dragon Tooth Warrior', 3, '#6d6a5c', 'skull', { short: 'Tooth Warrior' }), T('soldier', 'Soldier', 2, '#8a5a2c', 'sword'), T('wyvern', 'Wyvern', 3, '#3f6a4c', 'wing'),
+];
+// What an opponent sees in place of a servant with a Hidden True Name.
+const HIDDEN = { id: 'hidden', name: 'Hidden Assassin', short: 'Hidden', cls: 'Assassin', stars: 2, metal: 'bronze', cost: null, power: 0, kw: null, np: null, traits: [], text: 'This servant’s True Name is hidden. Its Power isn’t counted in the total you see.', hidden: true };
+
+const S = (id, name, tier, text, a, b) => ({ id, name, tier, text, a, b });
+const STAGES = [
+  S('fuyuki', 'Fuyuki', 'place', 'The first card each player plays here is destroyed.', '#b8482a', '#3a1420'),
+  S('orleans', 'Orleans', 'place', 'When this opens, add a 3-Power Wyvern to each side.', '#5f8f45', '#26402f'),
+  S('septem', 'Septem', 'place', 'Cards here have +1 Power.', '#b08f35', '#5a3b20'),
+  S('okeanos', 'Okeanos', 'place', 'The first time you play a card here, draw a card.', '#2f86b0', '#173a5c'),
+  S('london', 'London', 'place', 'Cards here have -1 Power.', '#7a7f8c', '#33363f'),
+  S('america', 'E Pluribus Unum', 'place', 'If you play a card here, get +1 Mana next turn.', '#8a5aa8', '#3b2550'),
+  S('camelot', 'Camelot', 'place', 'Ongoing cards here have +2 Power.', '#b84a48', '#4d1f30'),
+  S('babylonia', 'Babylonia', 'place', 'Familiars here have +2 Power.', '#a08a4a', '#40341f'),
+  S('solomon', 'Solomon', 'place', 'On Reveal NPs happen twice here.', '#b89a30', '#241c3c'),
+  S('shinjuku', 'Shinjuku', 'place', 'Cards that move here get +2 Power.', '#3a6fa8', '#151d38'),
+  S('shimosa', 'Shimousa', 'place', 'Sabers here have +2 Power.', '#4a80b0', '#3d1c2c'),
+  S('salem', 'Salem', 'place', 'On Reveal NPs don’t happen here.', '#4f7f98', '#1a2836'),
+  S('seraph', 'SE.RA.PH', 'place', 'Extra-class servants here have +2 Power.', '#2f6fd0', '#141d4c'),
+  S('russia', 'Anastasia', 'place', 'End of turn: the strongest card on each side here gets +1 Power.', '#6f9cc0', '#2a3a58'),
+  S('gotter', 'Götterdämmerung', 'place', 'Only cards that cost 1 to 3 can be played here.', '#a05a48', '#2a2038'),
+  S('sin', 'SIN', 'place', 'Cards here can’t be destroyed.', '#4a8f80', '#1c3a40'),
+  S('yuga', 'Yuga Kshetra', 'place', 'The first time you play a card here, discard a random card to give it +3 Power.', '#8f6ab0', '#2c1e4a'),
+  S('atlantis', 'Atlantis', 'place', 'No cards can be played here after turn 4.', '#2f7f9c', '#0f2a44'),
+  S('olympus', 'Olympus', 'place', 'Cards here that cost 5 or more have +3 Power.', '#b0a070', '#3a4668'),
+  S('avalon', 'Avalon le Fae', 'place', 'Cards here can’t be weakened.', '#6a9f70', '#28355c'),
+  S('mictlan', 'Nahui Mictlan', 'place', 'After turn 4, each player returns one of their destroyed cards here at random.', '#5a9a4a', '#1f3524'),
+  S('id', 'Id', 'place', 'Cards can’t move away from here.', '#5a4a7c', '#19142c'),
+  S('archetype', 'Archetype Inception', 'place', 'Familiars can’t be added here.', '#b07a9c', '#3a2850'),
+  S('rashomon', 'Rashomon', 'place', 'Cards here with the Evil trait have +2 Power.', '#a03c50', '#2c1230'),
+  S('honnouji', 'Honnouji', 'place', 'End of turn: the weakest card on each side here is Burned (-1 Power).', '#d0662c', '#48161c'),
+  S('vegas', 'Las Vegas', 'place', 'The first card each player plays here gets +4 or -2 Power at random.', '#c08a2c', '#5c1c48'),
+  S('csejte', 'Csejte Castle', 'place', 'Cards here with the Female trait have +1 Power.', '#b04a70', '#38183c'),
+  S('agartha', 'Agartha', 'mission', 'Master Mission: have the most different classes here.', '#4a8fa8', '#17324c'),
+  S('chaldea', 'Chaldea', 'mission', 'Master Mission: have the most different traits here.', '#7f9cb8', '#2c4260'),
+  S('onigashima', 'Onigashima', 'mission', 'Master Mission: have the single strongest card here.', '#a8483c', '#341830'),
+  S('luluhawa', 'Luluhawa', 'mission', 'Master Mission: have the most cards here.', '#2f9ca8', '#1c4a70'),
+  S('papermoon', 'Paper Moon', 'mission', 'Master Mission: have the lowest Power here, with at least one card.', '#6a70b8', '#1c1c44'),
+  S('trinity', 'Trinity Metatronius', 'mission', 'Master Mission: have the most cards with the Lawful trait here.', '#b0a068', '#3c3250'),
+];
+
+// places = the Party's 3 Rayshift Points
+const DECKS = [
+  { id: 'destroy', name: 'Mad Enhancement', style: 'Destroy and Weaken', plan: 'Sacrifice small cards to hurt your opponent, and let Heracles and Spartacus grow from every blow.', face: 'heracles', places: ['mictlan', 'honnouji', 'onigashima'], cards: ['angra', 'mephisto', 'hundred', 'robin', 'spartacus', 'fran', 'jack', 'lubu', 'medusa', 'heracles', 'shuten', 'mordred'] },
+  { id: 'discard', name: 'King’s Treasury', style: 'Discard and Ramp', plan: 'Throw cards away to feed Jeanne Alter, build up Mana, and pull your best discard back out with Gilgamesh.', face: 'gil', places: ['yuga', 'america', 'olympus'], cards: ['billy', 'teach', 'marie', 'emiya', 'edison', 'irisviel', 'jalter', 'lip', 'karna', 'siegfried', 'gil', 'qin'] },
+  { id: 'ongoing', name: 'Knights and Kings', style: 'Ongoing and Control', plan: 'Stack Ongoing NPs, guard them with Jeanne, and finish with Artoria.', face: 'artoria', places: ['camelot', 'septem', 'trinity'], cards: ['leonidas', 'andersen', 'anastasia', 'nero', 'georgios', 'gawain', 'ozy', 'vlad', 'waver', 'jeanne', 'siegfried', 'artoria'] },
+  { id: 'move', name: 'Wild Hunt', style: 'Move and Weaken', plan: 'Keep your cards moving so Atalanta’s arrows never stop, and bring out Albion when it counts.', face: 'melusine', places: ['shinjuku', 'solomon', 'luluhawa'], cards: ['ushi', 'mozart', 'astolfo', 'robin', 'anastasia', 'atalanta', 'emiya', 'achilles', 'medusa', 'drake', 'melusine', 'bb'] },
+  { id: 'swarm', name: 'Army of the King', style: 'Swarm', plan: 'Fill every location with Familiars, then let Iskandar lead them all.', face: 'iskandar', places: ['babylonia', 'orleans', 'septem'], cards: ['leonidas', 'marie', 'andersen', 'hundred', 'gilles', 'kotarou', 'nero', 'avicebron', 'waver', 'semiramis', 'jeanne', 'iskandar'] },
+  { id: 'weaken', name: 'Night Raid', style: 'Weaken and Control', plan: 'Poison and Curse everything your opponent plays, and shut the door behind them with Kama and Vlad.', face: 'morgan', places: ['london', 'rashomon', 'fuyuki'], cards: ['robin', 'anastasia', 'kama', 'jack', 'cursedarm', 'medea', 'vlad', 'medusa', 'lip', 'shuten', 'morgan', 'bb'] },
+  { id: 'reveal', name: 'Mage’s Association', style: 'On Reveal', plan: 'Chain On Reveal NPs, repeat the best one with Shakespeare, and set them all off again with Tamamo.', face: 'tamamo', places: ['solomon', 'okeanos', 'agartha'], cards: ['mozart', 'andersen', 'marie', 'robin', 'anastasia', 'jack', 'shakespeare', 'waver', 'avicebron', 'medusa', 'irisviel', 'tamamo'] },
+];
+
+// ---------- art ----------
+// Two pictures per card. public/img/full holds the full card art, public/img/face the portrait used on small cards.
+// Name files after the card ("Artoria Pendragon.png"), its short name, or its id. Capitals, spaces, accents and symbols don't matter, and png, jpg and webp all work.
+const key = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function folder(d) { const out = {}; let l = []; try { l = fs.readdirSync(path.join(__dirname, '../public/img', d)); } catch {} for (const f of l) { const m = f.match(/^(.+)\.(png|webp|jpe?g)$/i); if (m && (!out[key(m[1])] || !/webp$/i.test(f))) out[key(m[1])] = `${d}/${f}`; } return out; }
+function art() {
+  const full = folder('full'), face = folder('face'), loc = folder('locations'), emb = folder('emblems'), find = (l, c) => l[key(c.name)] || l[key(c.short || '')] || l[key(c.id)] || null;
+  const cards = {}, stages = {};
+  for (const c of [...CARDS, ...FORMS, ...TOKENS]) { const b = c.form && CARDS.find(x => x.id === c.form); cards[c.id] = { full: find(full, c) || (b && find(full, b)), face: find(face, c) || (b && !find(full, c) && find(face, b)) || null }; }
+  for (const s of STAGES) stages[s.id] = { scene: loc[key(s.name)] || null, emblem: emb[key(s.name)] || null };
+  return { cards, stages };
+}
+// Where the face is in each full picture: [x %, y %, zoom %]. Only used on small cards until that servant's portrait is uploaded.
+const FACES = require('./faces.json');
+
+// what follows a colon starts with a capital: "On Reveal: Destroy..."
+for (const c of [...CARDS, ...STAGES]) c.text = c.text.replace(/: ([a-z])/g, (_, x) => ': ' + x.toUpperCase());
+
+const byId = {}; for (const c of [...CARDS, ...FORMS, ...TOKENS, HIDDEN]) byId[c.id] = c;
+const stageById = {}; for (const s of STAGES) stageById[s.id] = s;
+const validDeck = d => Array.isArray(d) && d.length === RULES.deckSize && new Set(d).size === d.length && d.every(id => CARDS.some(c => c.id === id));
+// a Party's Rayshift Points: up to 3 different locations, with one Master Mission at most
+const validPlaces = p => Array.isArray(p) && p.length <= RULES.places && new Set(p).size === p.length && p.every(id => typeof id === 'string' && Object.hasOwn(stageById, id)) && p.filter(id => stageById[id].tier === 'mission').length <= 1;
+module.exports = { RULES, RANKS, CLASSES, EXTRA, CARDS, FORMS, TOKENS, HIDDEN, STAGES, DECKS, FACES, byId, stageById, validDeck, validPlaces, art };

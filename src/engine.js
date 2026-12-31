@@ -1,0 +1,372 @@
+// Fate/Grail Order rules engine, adapted from Konoha Clash. Pure state in, state out: no sockets, no timers, seeded randomness.
+'use strict';
+const { RULES, CARDS, STAGES, EXTRA, byId, stageById, validPlaces } = require('./cards');
+
+function rnd(g) { let t = g.seed = (g.seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const pick = (g, a) => a[(rnd(g) * a.length) | 0];
+function shuffle(g, a) { for (let i = a.length - 1; i > 0; i--) { const j = (rnd(g) * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// o = the side this card is on, st = the effects it's suffering from (Curse, Poison...), mask = its True Name is hidden
+const mk = (g, id, o) => ({ uid: ++g.uid, id, o, mod: 0, up: true });
+const def = c => byId[c.id];
+const LANES = [0, 1, 2];
+const trait = (c, t) => def(c).traits.includes(t);
+
+// ---------- setup ----------
+// Takes locations from a list until there are 3, with no repeats and at most one Master Mission.
+function three(out, list) {
+  for (const s of list) { if (out.length === 3) break; if (!out.includes(s) && !(s.tier === 'mission' && out.some(x => x.tier === 'mission'))) out.push(s); }
+  return out;
+}
+// Each player brings 3 Rayshift Points (random ones fill any gaps). The match uses 3 of those 6, so one that both players picked is twice as likely.
+function pickStages(g, places) {
+  const six = [0, 1].flatMap(i => three((validPlaces(places[i]) ? places[i] : []).map(id => stageById[id]), shuffle(g, STAGES.slice())));
+  return three([], shuffle(g, six)).map(s => s.id);
+}
+function newGame(decks, names, seed, stages, places = []) {
+  const g = { seed: seed | 0, uid: 0, seq: 0, turn: 0, last: RULES.turns, over: false, winner: null, conceded: null, first: 0, steps: [], who: -1, tally: null, lastReveal: null, p: [], stages: [] };
+  g.stages = (stages || pickStages(g, places)).map(id => ({ id, open: false, played: [false, false], lock: [0, 0], side: [[], []] }));
+  // pile = discarded cards, fallen = destroyed cards, charge = Mozart's bonus waiting for the next On Reveal card, left = Mana unspent at the end of last turn
+  g.p = decks.map((d, i) => ({ name: names[i], deck: shuffle(g, d.map(id => mk(g, id, i))), hand: [], energy: 0, bonus: 0, pile: [], fallen: [], charge: 0, left: 0, trained: 0 }));
+  for (const i of [0, 1]) for (let k = 0; k < RULES.openingHand; k++) draw(g, i);
+  beginTurn(g);
+  g.opening = g.steps; g.steps = null;
+  return g;
+}
+
+// ---------- queries ----------
+const stageIs = (g, s, id) => g.stages[s].open && g.stages[s].id === id;
+const room = (g, s, i) => RULES.slots - g.stages[s].side[i].length;
+const ups = (g, s, i) => g.stages[s].side[i].filter(c => c.up);
+const mine = (g, i) => LANES.flatMap(s => ups(g, s, i));
+const has = (c, id) => c.up && c.id === id && !c.muted;                 // is this card's NP live?
+const sideHas = (g, s, i, id) => g.stages[s].side[i].some(c => has(c, id));
+const anyHas = (g, i, id) => LANES.some(s => sideHas(g, s, i, id));
+const isOngoing = c => c.up && !c.muted && def(c).kw === 'ongoing';
+const isFam = c => !!def(c).token;
+const costOf = (g, i, c) => Math.max(0, def(c).cost - (c.id === 'qin' ? g.p[i].left : 0));
+const where = (g, i, uid) => { for (const s of LANES) { const c = g.stages[s].side[i].find(x => x.uid === uid); if (c) return [s, c]; } return null; };
+const canMove = (g, c) => { if (!(has(c, 'ushi') || has(c, 'achilles')) || c.moved === g.turn) return false; const w = where(g, c.o, c.uid); return !!w && !stageIs(g, w[0], 'id'); };
+const canAct = (g, c) => c.up && !c.muted && !c.acted && ['activate', 'hidden'].includes(def(c).kw) && c.turn < g.turn;
+// why player i can't play card c at stage s, or null
+function barred(g, s, i, c) {
+  if (g.stages[s].lock[i] === g.turn) return 'Kama’s Charm stops you playing cards there this turn.';
+  if (stageIs(g, s, 'atlantis') && g.turn > 4) return 'Atlantis is closed. No more cards can be played there.';
+  if (c && stageIs(g, s, 'gotter') && def(c).cost > 3) return 'Only cards that cost 1 to 3 can be played at Götterdämmerung.';
+  return null;
+}
+// Power of every face-up card plus side totals. With a viewer, a Hidden True Name on the other side counts as 0.
+function compute(g, viewer) {
+  const pow = {}, tot = LANES.map(() => [0, 0]), ongoing = [0, 1].map(i => mine(g, i).filter(isOngoing).length);
+  for (const s of LANES) for (const i of [0, 1]) {
+    const cards = ups(g, s, i), curse = stageIs(g, s, 'avalon') ? 0 : ups(g, s, 1 - i).filter(x => has(x, 'morgan')).length;
+    for (const c of cards) {
+      const d = def(c), on = isOngoing(c), safe = guard(g, i, c); let v = d.power + c.mod;
+      if (has(c, 'artoria')) v += 2 * (ongoing[i] - 1);
+      if (has(c, 'gawain') && s === 1) v += 3;
+      if (d.traits.includes('King') || d.traits.includes('Roman')) v += 2 * cards.filter(x => x !== c && has(x, 'nero')).length;
+      if (!safe) v -= curse * (d.traits.includes('Round Table') ? 3 : 2);
+      if (stageIs(g, s, 'septem')) v += 1;
+      if (stageIs(g, s, 'london') && !safe) v -= 1;
+      if (stageIs(g, s, 'babylonia') && d.token) v += 2;
+      if (stageIs(g, s, 'camelot') && on) v += 2;
+      if (stageIs(g, s, 'shimosa') && d.cls === 'Saber') v += 2;
+      if (stageIs(g, s, 'seraph') && EXTRA.includes(d.cls)) v += 2;
+      if (stageIs(g, s, 'olympus') && d.cost >= 5) v += 3;
+      if (stageIs(g, s, 'rashomon') && d.traits.includes('Evil')) v += 2;
+      if (stageIs(g, s, 'csejte') && d.traits.includes('Female')) v += 1;
+      pow[c.uid] = v; if (!(c.mask && viewer === 1 - i && !g.over)) tot[s][i] += v;
+    }
+  }
+  return { pow, tot };
+}
+// What a Master Mission counts for each side, or null at an ordinary location
+function mission(g, s, C, viewer) {
+  const st = g.stages[s]; if (!st.open || stageById[st.id].tier !== 'mission') return null;
+  return [0, 1].map(i => {
+    const cards = ups(g, s, i), seen = cards.filter(c => !(c.mask && viewer === 1 - i && !g.over));
+    if (st.id === 'luluhawa') return cards.length;
+    if (st.id === 'agartha') return new Set(cards.map(c => def(c).cls).filter(Boolean)).size;   // a hidden servant still shows its class
+    if (st.id === 'chaldea') return new Set(seen.flatMap(c => def(c).traits)).size;
+    if (st.id === 'trinity') return seen.filter(c => trait(c, 'Lawful')).length;
+    if (st.id === 'onigashima') return seen.length ? Math.max(...seen.map(c => C.pow[c.uid])) : 0;
+    return cards.length ? C.tot[s][i] : null;   // Paper Moon
+  });
+}
+// who holds stage s: 0, 1 or -1
+function holder(g, s, C, viewer) {
+  const m = mission(g, s, C, viewer), t = C.tot[s], up = (a, b) => a === b ? -1 : a > b ? 0 : 1;
+  if (!m) return up(t[0], t[1]);
+  if (g.stages[s].id === 'papermoon') return m[0] === null && m[1] === null ? -1 : m[0] === null ? 1 : m[1] === null ? 0 : up(m[1], m[0]);
+  return m[0] !== m[1] ? up(m[0], m[1]) : up(t[0], t[1]);
+}
+function standing(g) {   // [stages held by 0, by 1, total 0, total 1]
+  const C = compute(g), r = [0, 0, 0, 0];
+  for (const s of LANES) { const w = holder(g, s, C); if (w >= 0) r[w]++; r[2] += C.tot[s][0]; r[3] += C.tot[s][1]; }
+  return r;
+}
+const leader = r => r[0] !== r[1] ? (r[0] > r[1] ? 0 : 1) : r[2] !== r[3] ? (r[2] > r[3] ? 0 : 1) : -1;
+
+// ---------- actions ----------
+// A hidden servant is written as a marker, so each player's log shows the name that player should see.
+const nm = c => c.mask ? `\u0001${c.o}|${c.id}|hidden\u0002` : def(c).name;
+const read = (text, viewer) => text.replace(/\u0001(\d)\|(\w+)\|(\w+)\u0002/g, (_, o, real, mask) => byId[+o === viewer ? real : mask].name);
+// fx tells the client which animation to play: { id: NP or location, src: uid of the card using it, ko: uid destroyed, card: id discarded, stage: index, eff: FGO effect icon }
+// call = the name of the NP being used, said first. act() leaves one in g.call for the first thing that happens.
+function step(g, text, hot, kind, fx, call) {
+  if (!g.steps) return;
+  if (!call && g.call) { call = g.call; g.call = null; }
+  if (call) text = `${call}! ${text}`;
+  g.steps.push({ text: [read(text, 0), read(text, 1)], hot: (hot || []).map(c => c.uid), kind: kind || '', fx: fx || null, call: call || null, who: g.who, turn: g.turn, view: [snapshot(g, 0), snapshot(g, 1)] });
+}
+const own = (g, i, c) => `${g.p[i].name}’s ${nm(c)}`;
+const sName = (g, s) => g.stages[s].open ? stageById[g.stages[s].id].name : ['the left location', 'the middle location', 'the right location'][s];
+function draw(g, i) { const P = g.p[i]; if (!P.deck.length || P.hand.length >= RULES.handLimit) return false; P.hand.push(P.deck.pop()); return true; }
+function add(g, s, i, c) { if (room(g, s, i) <= 0 || (isFam(c) && stageIs(g, s, 'archetype'))) return false; c.up = true; c.o = i; g.stages[s].side[i].push(c); return true; }
+const otherRoom = (g, s, i) => LANES.filter(t => t !== s && room(g, t, i) > 0);
+const weakest = (g, cards) => { const { pow } = compute(g); return cards.slice().reverse().sort((a, b) => pow[a.uid] - pow[b.uid])[0]; };   // ties: the most recent card
+const strongest = (g, cards) => { const { pow } = compute(g); return cards.slice().reverse().sort((a, b) => pow[b.uid] - pow[a.uid])[0]; };
+const N = id => byId[id].np;
+// Familiars from an NP. list = [[location, id], ...]
+function call(g, i, list, c, text) { const made = []; for (const [t, id] of list) { const x = mk(g, id); if (add(g, t, i, x)) made.push(x); } if (made.length) step(g, text(made), made, 'up', { id: c.id, src: c.uid }); return made; }
+// Who protects card c from being destroyed, weakened or sealed? Siegfried's own armour doesn't stop a Seal.
+const guard = (g, i, c, seal) => has(c, 'siegfried') && !seal ? 'siegfried' : isOngoing(c) && anyHas(g, i, 'jeanne') ? 'jeanne' : null;
+const guardSay = (g, i, cards, by) => step(g, by === 'siegfried' ? `The Armor of Fafnir protects ${own(g, i, cards[0])}.` : `Jeanne d’Arc protects ${cards.map(nm).join(', ')}.`, cards, 'block', { id: by, eff: 'invincible' }, by === 'jeanne' ? N('jeanne') : null);
+// Georgios takes any enemy NP that picks a single card on his side
+function aim(g, s, i, x) {
+  if (!x) return x; const p = ups(g, s, i).find(c => has(c, 'georgios')); if (!p || p === x) return x;
+  step(g, `${own(g, i, p)} steps in front of ${nm(x)}.`, [p], 'block', { id: 'georgios', src: p.uid }); return p;
+}
+// Move an in-play card. Returns false if it can't go there.
+function shift(g, s, i, c, t, text, fx, name) {
+  const side = g.stages[s].side[i], k = side.indexOf(c); if (k < 0 || s === t || room(g, t, i) <= 0 || stageIs(g, s, 'id')) return false;
+  side.splice(k, 1); g.stages[t].side[i].push(c);
+  if (has(c, 'achilles')) c.mod++;
+  const fast = stageIs(g, t, 'shinjuku'); if (fast) c.mod += 2;
+  step(g, text, [c], 'move', fx, name);
+  if (fast) step(g, `Shinjuku: ${own(g, i, c)} gets +2 Power for moving here.`, [c], 'up', { id: 'shinjuku', stage: t });
+  for (const x of mine(g, i)) if (has(x, 'atalanta')) { const e = aim(g, t, 1 - i, strongest(g, ups(g, t, 1 - i))); if (e) { g.call = N('atalanta'); weaken(g, t, 1 - i, [e], 1, { id: 'atalanta', src: x.uid }, null, () => `Arrows rain on ${own(g, 1 - i, e)}: -1 Power.`); g.call = null; } }
+  if (has(c, 'melusine')) { c.id = 'albion'; step(g, 'Mélusine remembers what she is and becomes Albion!', [c], 'up', { id: 'transform', src: c.uid }, N('melusine')); }
+  return true;
+}
+// Destroy card c at stage s on side i. by = the player doing it, or -1 for a location. Returns true if it was destroyed.
+function destroy(g, s, i, c, by, fx) {
+  const side = g.stages[s].side[i], k = side.indexOf(c); if (k < 0) return false;
+  if (stageIs(g, s, 'sin')) { step(g, `Nothing dies in SIN. ${own(g, i, c)} is safe.`, [c], 'block', { id: 'sin', stage: s }); return false; }
+  const p = by === 1 - i && ups(g, s, i).find(x => has(x, 'leonidas')); if (p) { step(g, `${own(g, i, p)} holds the line. ${nm(c)} isn’t destroyed.`, [c], 'block', { id: 'leonidas', src: p.uid }, N('leonidas')); return false; }
+  const safe = guard(g, i, c); if (safe) { guardSay(g, i, [c], safe); return false; }
+  const lives = { spartacus: [1, 4], heracles: [3, 2] }[c.id];
+  if (lives && has(c, c.id) && (c.guts || 0) < lives[0]) {
+    c.guts = (c.guts || 0) + 1; c.mod += lives[1]; const n = lives[0] - c.guts;
+    step(g, `Guts! ${own(g, i, c)} stays standing with +${lives[1]} Power.${c.id === 'heracles' ? (n ? ` He has ${n} more ${n > 1 ? 'lives' : 'life'}.` : ' That was his last life.') : ''}`, [c], 'up', { id: c.id, src: c.uid, eff: 'guts' }, N(c.id)); return false;
+  }
+  const avesta = has(c, 'angra');
+  c.mask = null; side.splice(k, 1); step(g, `${own(g, i, c)} is destroyed.`, [], 'ko', { ...fx, ko: c.uid });
+  if (avesta) { const x = aim(g, s, 1 - i, strongest(g, ups(g, s, 1 - i))); if (x) { g.call = N('angra'); weaken(g, s, 1 - i, [x], 3, { id: 'angra' }, 'Curse'); g.call = null; } }
+  if (!isFam(c)) g.p[i].fallen.push(def(c).form || c.id);
+  return true;
+}
+function discard(g, i, c, fx) {
+  const P = g.p[i], k = P.hand.indexOf(c); if (k < 0) return;
+  P.hand.splice(k, 1); step(g, `${P.name} discards ${nm(c)}.`, [], 'ko', { ...fx, card: c.id });
+  const open = LANES.filter(t => room(g, t, i) > 0);
+  if (c.id === 'emiya' && open.length) { const s = pick(g, open); c.turn = g.turn; c.seq = ++g.seq; c.mod++; add(g, s, i, c); step(g, `EMIYA answers the call and joins ${sName(g, s)} with +1 Power.`, [c], 'up', { id: 'emiya', src: c.uid }, N('emiya')); }
+  else P.pile.push(c);
+  for (const x of mine(g, i)) if (has(x, 'jalter')) { x.mod += 2; step(g, `${nm(x)} burns hotter with every loss: +2 Power.`, [x], 'up', { id: 'jalter', src: x.uid }, N('jalter')); }
+}
+// Lower the Power of some cards on side i, unless they're protected. eff names the effect (Curse, Poison, Burn, Bleed, Drain) and leaves its icon on the card. n can depend on the card. Returns how many were lowered.
+const PAST = { Curse: 'Cursed', Poison: 'Poisoned', Burn: 'Burned', Bleed: 'Bleeding', Drain: 'Drained' };
+function weaken(g, s, i, cards, n, fx, eff, text) {
+  if (!cards.length) return 0; const by = typeof n === 'function' ? n : () => n; fx = { ...fx, eff: eff ? eff.toLowerCase() : 'attack down' };
+  if (stageIs(g, s, 'avalon')) { step(g, 'Avalon le Fae shelters the cards here. Nothing is weakened.', cards, 'block', { id: 'avalon', stage: s }); return 0; }
+  const safe = cards.filter(c => guard(g, i, c)), hit = cards.filter(c => !safe.includes(c));
+  for (const who of ['siegfried', 'jeanne']) { const l = safe.filter(c => guard(g, i, c) === who); if (l.length) guardSay(g, i, l, who); }
+  if (!hit.length) return 0;
+  const lost = hit.map(by); hit.forEach((c, k) => { c.mod -= lost[k]; if (eff && !(c.st = c.st || []).includes(eff)) c.st.push(eff); });
+  step(g, text ? text(hit, lost) : `${hit.map(c => own(g, i, c)).join(', ')} ${hit.length > 1 ? 'are' : 'is'} ${eff ? PAST[eff] : 'weakened'}: -${lost[0]} Power${hit.length > 1 ? ' each' : ''}.`, hit, 'down', fx);
+  return hit.length;
+}
+function boost(g, cards, n, src, id, text) { if (!cards.length) return; cards.forEach(c => { c.mod += n; }); step(g, text, cards, 'up', { id, src: src.uid }); }
+function seal(g, s, i, x, c) {   // switch off card x's NP
+  const by = guard(g, i, x, true); if (by) return guardSay(g, i, [x], by);
+  const was = x.mask; x.mask = null; x.muted = true; (x.st = x.st || []).push('NP Seal');
+  step(g, `${own(g, i, x)}’s NP is Sealed${was ? ', and its True Name is out' : ''}.`, [x], 'down', { id: c.id, src: c.uid, eff: 'np seal' });
+}
+const sealable = c => !c.muted && def(c).kw && def(c).kw !== 'cost';
+function sacrifice(g, s, i, c) { const x = weakest(g, ups(g, s, i).filter(y => y !== c)); return !!x && destroy(g, s, i, x, i, { id: c.id, src: c.uid }); }
+// the last card player i played that's still at stage s
+const lastPlayed = (g, s, i) => ups(g, s, i).filter(x => x.seq).sort((a, b) => b.seq - a.seq)[0];
+// places BB can bring in: they all do something straight away
+const REALMS = ['septem', 'london', 'babylonia', 'camelot', 'solomon', 'shimosa', 'seraph', 'russia', 'sin', 'olympus', 'avalon', 'id', 'rashomon', 'honnouji', 'csejte'];
+
+// On Reveal NPs. c = the card using it (Shakespeare can use someone else's).
+const REVEAL = {
+  mephisto(g, s, i, c) { if (sacrifice(g, s, i, c)) weaken(g, s, 1 - i, ups(g, s, 1 - i), 1, { id: 'mephisto', src: c.uid }, 'Burn', () => 'Bombs go off. Enemy cards here are Burned: -1 Power.'); },
+  lubu(g, s, i, c) { if (!sacrifice(g, s, i, c)) return; const x = aim(g, s, 1 - i, weakest(g, ups(g, s, 1 - i))); if (x) destroy(g, s, 1 - i, x, i, { id: 'lubu', src: c.uid }); },
+  billy(g, s, i, c) { const P = g.p[i]; if (P.hand.length) discard(g, i, pick(g, P.hand), { id: 'billy', src: c.uid }); if (draw(g, i)) step(g, `${P.name} draws a card.`, [], 'up', { id: 'billy', src: c.uid, o: i }); },
+  teach(g, s, i, c) { const h = g.p[i].hand; if (!h.length) return; const low = Math.min(...h.map(x => def(x).cost)); discard(g, i, pick(g, h.filter(x => def(x).cost === low)), { id: 'teach', src: c.uid }); },
+  karna(g, s, i, c) { const all = g.p[i].hand.slice(); for (const x of all) discard(g, i, x, { id: 'karna', src: c.uid }); if (all.length) boost(g, [c], 2 * all.length, c, 'karna', `${nm(c)} trades it all for the spear: +${2 * all.length} Power.`); },
+  gil(g, s, i, c) {
+    const P = g.p[i]; if (!P.pile.length || room(g, s, i) <= 0) return; const v = x => def(x).power + x.mod, x = P.pile.slice().sort((a, b) => v(b) - v(a))[0];
+    P.pile.splice(P.pile.indexOf(x), 1); x.turn = g.turn; x.seq = ++g.seq; add(g, s, i, x); step(g, `${nm(c)} opens the vault and brings out ${nm(x)}.`, [x], 'up', { id: 'gil', src: c.uid });
+  },
+  mozart(g, s, i, c) { g.p[i].charge += 2; step(g, `${g.p[i].name}’s next On Reveal card gets +2 Power.`, [c], 'up', { id: 'mozart', src: c.uid }); },
+  andersen(g, s, i, c) { const x = weakest(g, ups(g, s, i).filter(y => y !== c)); if (x) boost(g, [x], 3, c, 'andersen', `${nm(c)} writes a better ending for ${nm(x)}: +3 Power.`); },
+  medea(g, s, i, c) { const e = ups(g, s, 1 - i).filter(sealable); if (!e.length) return; const top = Math.max(...e.map(x => def(x).cost || 0)); const x = aim(g, s, 1 - i, pick(g, e.filter(y => (def(y).cost || 0) === top))); if (sealable(x)) seal(g, s, 1 - i, x, c); },
+  shakespeare(g, s, i, c) { const id = g.lastReveal; if (!id) return; step(g, `${nm(c)} stages ${byId[id].name}’s NP.`, [c], 'up', { id: 'shakespeare', src: c.uid }); g.call = N(id); REVEAL[id](g, s, i, c); },
+  waver(g, s, i, c) { const o = ups(g, s, i).filter(x => x !== c); if (!o.length) return; o.forEach(x => { x.mod += trait(x, 'Man') ? 2 : 1; }); step(g, `${nm(c)} commands the field. The cards here get stronger.`, o, 'up', { id: 'waver', src: c.uid }); },
+  tamamo(g, s, i, c) {   // never sets off another Tamamo, so nothing can loop
+    for (const x of ups(g, s, i).slice()) { if (x === c || x.muted || def(x).kw !== 'reveal' || x.id === 'tamamo' || !g.stages[s].side[i].includes(x)) continue; step(g, `${nm(c)} sets off ${nm(x)}’s NP again.`, [x], 'up', { id: 'tamamo', src: c.uid }); act(g, s, i, x); }
+  },
+  hundred(g, s, i, c) { call(g, i, LANES.filter(t => t !== s).map(t => [t, 'persona']), c, m => `${m.length > 1 ? 'Personas slip' : 'A Persona slips'} into the other location${m.length > 1 ? 's' : ''}.`); },
+  kotarou(g, s, i, c) { call(g, i, [[s, 'ninja'], [s, 'ninja']], c, m => `${m.length > 1 ? 'Two Fuuma Ninja appear' : 'A Fuuma Ninja appears'}.`); },
+  avicebron(g, s, i, c) { const o = otherRoom(g, s, i).filter(t => !stageIs(g, t, 'archetype')); if (!o.length) return; const t = pick(g, o); call(g, i, [[t, 'golem']], c, () => `A Golem rises at ${sName(g, t)}.`); },
+  semiramis(g, s, i, c) { call(g, i, LANES.filter(t => t !== s).map(t => [t, 'dtw']), c, m => `${m.length > 1 ? 'Dragon Tooth Warriors march' : 'A Dragon Tooth Warrior marches'} from the Hanging Gardens.`); },
+  iskandar(g, s, i, c) { call(g, i, Array(Math.max(0, room(g, s, i))).fill([s, 'soldier']), c, m => `${nm(c)}’s army answers: ${m.length} Soldier${m.length > 1 ? 's join' : ' joins'} him.`); boost(g, mine(g, i).filter(isFam), 1, c, 'iskandar', `${g.p[i].name}’s Familiars in play get +1 Power.`); },
+  robin(g, s, i, c) { const x = aim(g, s, 1 - i, strongest(g, ups(g, s, 1 - i))); if (x) weaken(g, s, 1 - i, [x], y => y.mod < 0 ? 3 : 2, { id: 'robin', src: c.uid }, 'Poison'); },
+  jack(g, s, i, c) { const x = aim(g, s, 1 - i, strongest(g, ups(g, s, 1 - i))); if (x) weaken(g, s, 1 - i, [x], y => trait(y, 'Female') ? 4 : 2, { id: 'jack', src: c.uid }, 'Curse'); },
+  medusa(g, s, i, c) { const n = weaken(g, s, 1 - i, ups(g, s, 1 - i), 1, { id: 'medusa', src: c.uid }, 'Drain', () => 'Enemy cards here are Drained: -1 Power each.'); if (n) boost(g, [c], n, c, 'gain', `${nm(c)} gains ${n} Power.`); },
+  anastasia(g, s, i, c) { const x = aim(g, s, 1 - i, lastPlayed(g, s, 1 - i)); if (x && sealable(x) && def(x).cost <= 3) seal(g, s, 1 - i, x, c); },
+  kama(g, s, i, c) { if (g.turn >= g.last) return; g.stages[s].lock[1 - i] = g.turn + 1; step(g, `${g.p[1 - i].name} is Charmed and can’t play cards here next turn.`, [c], 'up', { id: 'kama', src: c.uid, stage: s, eff: 'charm' }); },
+  lip(g, s, i, c) { const x = aim(g, s, 1 - i, weakest(g, ups(g, s, 1 - i))); if (x && compute(g).pow[x.uid] <= 3) destroy(g, s, 1 - i, x, i, { id: 'lip', src: c.uid }); },
+  bb(g, s, i, c) { const st = g.stages[s], was = sName(g, s); st.id = pick(g, REALMS.filter(id => !g.stages.some(x => x.id === id))); st.open = true; st.played = [true, true]; step(g, `${nm(c)} rewrites the world. ${was} becomes ${stageById[st.id].name}. ${stageById[st.id].text}`, [c], 'up', { id: 'open', stage: s }); },
+  marie(g, s, i, c) { g.p[i].bonus++; step(g, `${g.p[i].name} gets +1 Mana next turn.`, [c], 'up', { id: 'marie', src: c.uid }); },
+  irisviel(g, s, i, c) {
+    const low = mine(g, i).filter(x => x.mod < 0); if (low.length) { low.forEach(x => { x.mod = 0; x.st = (x.st || []).filter(e => e === 'NP Seal'); }); step(g, `${nm(c)} heals ${g.p[i].name}’s weakened cards.`, low, 'up', { id: 'irisviel', src: c.uid }); }
+    g.p[i].bonus++; step(g, `${g.p[i].name} gets +1 Mana next turn.`, [c], 'up', { id: 'marie', src: c.uid });
+  },
+  edison(g, s, i, c) { g.p[i].bonus += 2; step(g, `${g.p[i].name} gets +2 Mana next turn.`, [c], 'up', { id: 'edison', src: c.uid }); },
+  mordred(g, s, i, c) { const x = aim(g, s, 1 - i, strongest(g, ups(g, s, 1 - i))); if (x) weaken(g, s, 1 - i, [x], y => trait(y, 'Arthur') ? 6 : 3, { id: 'mordred', src: c.uid }, null, (h, n) => `${nm(c)}’s hatred strikes ${own(g, 1 - i, x)}: -${n[0]} Power.`); },
+  astolfo(g, s, i, c) {
+    const o = LANES.filter(t => t !== s).flatMap(t => ups(g, t, i).filter(x => x.seq).map(x => [t, x])).sort((a, b) => b[1].seq - a[1].seq)[0]; if (!o || room(g, s, i) <= 0 || stageIs(g, o[0], 'id')) return;
+    o[1].mod++; shift(g, o[0], i, o[1], s, `${nm(c)} flies ${nm(o[1])} here with +1 Power.`, { id: 'astolfo', src: c.uid });
+  },
+  drake(g, s, i, c) { if (stageIs(g, s, 'id')) return; for (const x of ups(g, s, i)) { if (x === c) continue; const o = otherRoom(g, s, i); if (!o.length) break; const t = pick(g, o); x.mod += 2; shift(g, s, i, x, t, `${nm(x)} sails to ${sName(g, t)} with +2 Power.`, { id: 'drake', src: c.uid }); } },
+};
+// run an On Reveal NP, and say so when it had nothing to do
+function act(g, s, i, c) { const n = g.steps && g.steps.length; g.call = N(c.id); REVEAL[c.id](g, s, i, c); g.call = null; if (g.steps && g.steps.length === n) step(g, `${nm(c)}’s ${N(c.id)} has nothing to work on.`, [c], 'fizz', { id: 'fizz', src: c.uid }); }
+// Ongoing NPs are always on; this shows which cards one reaches as it arrives.
+function announce(g, s, i, c) {
+  if (!g.steps) return;
+  const here = ups(g, s, i).filter(x => x !== c), all = mine(g, i).filter(x => x !== c), foes = ups(g, s, 1 - i), P = g.p[i].name, Q = g.p[1 - i].name;
+  const [text, to] = {
+    leonidas: [`${nm(c)} guards ${P}’s cards here. ${Q} can’t destroy them.`, [c, ...here]], nero: [`${nm(c)}’s theater gives ${P}’s other King and Roman cards here +2 Power.`, here.filter(x => trait(x, 'King') || trait(x, 'Roman'))],
+    gawain: [s === 1 ? `The sun is at its peak. ${nm(c)} has +3 Power here.` : `${nm(c)} is only at full strength at the middle location.`], ozy: [`${nm(c)} raises his temple. ${Q}’s On Reveal NPs won’t happen here.`], jeanne: [`${nm(c)} protects ${P}’s Ongoing cards.`, [c, ...all.filter(isOngoing)]],
+    artoria: [`${nm(c)} draws power from ${P}’s other Ongoing cards.`, all.filter(isOngoing)], jalter: [`${nm(c)} waits for ${P} to discard.`], morgan: [`${nm(c)} Curses enemy cards here.`, foes], georgios: [`${nm(c)} draws enemy NPs away from ${P}’s other cards here.`],
+    vlad: [`${nm(c)} plants his stakes. Cards ${Q} plays here will Bleed.`], siegfried: [`${nm(c)} can’t be destroyed or weakened.`], atalanta: [`${nm(c)} takes aim. Her arrows follow ${P}’s cards when they move.`],
+  }[c.id];
+  step(g, text, to && to.length ? to : [c], 'on', { id: c.id, src: c.uid }, N(c.id));
+}
+function flip(g, s, i, c) {
+  const st = g.stages[s], d = def(c), P = g.p[i];
+  g.who = i; c.up = true; c.turn = g.turn; c.seq = ++g.seq; if (d.kw === 'hidden') c.mask = true;
+  step(g, `${P.name} plays ${nm(c)}${st.open ? ` at ${stageById[st.id].name}` : ''}.`, [c], 'flip', { id: 'play', src: c.uid });
+  const v = ups(g, s, 1 - i).find(x => has(x, 'vlad')); if (v) { g.call = N('vlad'); weaken(g, s, i, [c], 2, { id: 'vlad', src: v.uid }, 'Bleed'); g.call = null; }
+  if (d.kw === 'ongoing') announce(g, s, i, c);
+  else if (d.kw === 'reveal') {
+    if (P.charge) { const n = P.charge; P.charge = 0; boost(g, [c], n, c, 'mozart', `Mozart’s requiem gives ${nm(c)} +${n} Power.`); }
+    const oz = ups(g, s, 1 - i).find(x => has(x, 'ozy'));
+    if (stageIs(g, s, 'salem')) step(g, `Salem’s barrier holds. ${d.name}’s NP doesn’t happen.`, [c], 'block', { id: 'salem', stage: s });
+    else if (oz) step(g, `${nm(oz)}’s temple smothers it. ${nm(c)}’s NP doesn’t happen.`, [c], 'block', { id: 'ozy', src: oz.uid }, N('ozy'));
+    else {
+      const twice = stageIs(g, s, 'solomon');
+      for (let n = 0; n < (twice ? 2 : 1) && st.side[i].includes(c); n++) { if (n) step(g, `Solomon: ${d.name}’s NP happens again.`, [c], 'up', { id: 'solomon', stage: s }); act(g, s, i, c); }
+      if (c.id !== 'shakespeare') g.lastReveal = c.id;
+    }
+  }
+  if (!st.open) return;
+  if (st.id === 'america' && P.trained !== g.turn) { P.trained = g.turn; P.bonus++; step(g, `E Pluribus Unum: ${P.name} gets +1 Mana next turn.`, [], 'up', { id: 'america', stage: s, o: i }); }
+  if (!st.played[i]) {   // locations that react to the first card played after they open
+    st.played[i] = true; const here = st.side[i].includes(c);
+    if (st.id === 'yuga' && P.hand.length) { discard(g, i, pick(g, P.hand), { id: 'yuga', stage: s }); if (here) { c.mod += 3; step(g, `Yuga Kshetra: ${nm(c)} gets +3 Power.`, [c], 'up', { id: 'yuga', stage: s }); } }
+    if (st.id === 'okeanos' && draw(g, i)) step(g, `Okeanos: ${P.name} draws a card.`, [], 'up', { id: 'okeanos', stage: s, o: i });
+    if (st.id === 'fuyuki' && here) { step(g, 'The flames of Fuyuki claim their first servant.', [c], 'down', { id: 'fuyuki', stage: s, eff: 'burn' }); destroy(g, s, i, c, -1, { id: 'crush' }); }
+    if (st.id === 'vegas' && here) { if (rnd(g) < 0.5) { c.mod += 4; step(g, `Jackpot in Las Vegas! ${nm(c)} gets +4 Power.`, [c], 'up', { id: 'vegas', stage: s }); } else weaken(g, s, i, [c], 2, { id: 'vegas', stage: s }, null, () => `The house wins. ${nm(c)} loses 2 Power.`); }
+  }
+}
+// use an Activate NP
+function activate(g, i, pl) {
+  const w = where(g, i, pl.uid); g.who = i; if (!w || !canAct(g, w[1])) return; const [s, c] = w; c.acted = true;
+  if (c.id === 'cursedarm') {
+    c.mask = null; step(g, `True Name released! ${g.p[i].name}’s hidden servant is Hassan of the Cursed Arm.`, [c], 'up', { id: 'release', src: c.uid });
+    const x = aim(g, s, 1 - i, strongest(g, ups(g, s, 1 - i))); g.call = N(c.id); if (x) weaken(g, s, 1 - i, [x], 3, { id: 'cursedarm', src: c.uid }, 'Curse');
+  }
+  if (c.id === 'fran') { const e = ups(g, s, 1 - i); g.call = N(c.id); if (!e.length) step(g, 'Lightning tears through an empty field.', [c], 'up', { id: 'fran', src: c.uid }); else weaken(g, s, 1 - i, e, 2, { id: 'fran', src: c.uid }, 'Burn', () => 'Enemy cards here are Burned: -2 Power.'); g.call = null; destroy(g, s, i, c, i, { id: 'crush' }); }
+  g.call = null;
+}
+
+// ---------- turn flow ----------
+function beginTurn(g) {
+  g.turn++; g.who = -1;
+  const k = g.turn - 1, st = g.stages[k]; if (st) st.open = true;
+  for (const i of [0, 1]) { const P = g.p[i]; P.energy = Math.max(0, g.turn + P.bonus); P.bonus = 0; draw(g, i); }
+  if (st) {
+    step(g, `${stageById[st.id].name} opens. ${stageById[st.id].text}`, [], 'stage', { id: 'open', stage: k });
+    if (st.id === 'orleans') { const made = [0, 1].map(i => { const x = mk(g, 'wyvern'); return add(g, k, i, x) && x; }).filter(Boolean); if (made.length) step(g, 'Wyverns circle over Orleans.', made, 'up', { id: 'orleans', stage: k }); }
+  }
+  const l = leader(standing(g)); g.first = l >= 0 ? l : (rnd(g) < 0.5 ? 0 : 1);
+}
+// plays, in order: { uid, s } plays a card, { uid, s, mv: 1 } moves one, { uid, act: 1 } activates one. Returns an error string or null.
+function check(g, i, plays) {
+  if (!Array.isArray(plays) || plays.length > 20) return 'That turn could not be read.';
+  let e = g.p[i].energy; const used = LANES.map(s => g.stages[s].side[i].length), seen = new Set(), bad = 'That move isn’t allowed.';
+  for (const pl of plays) { if (!pl || typeof pl !== 'object') return bad; const k = pl.uid + (pl.act ? 'a' : ''); if (seen.has(k)) return bad; seen.add(k); }
+  for (const pl of plays) if (pl.mv) {   // moves happen before anything is played
+    const w = where(g, i, pl.uid); if (!w || !canMove(g, w[1]) || !LANES.includes(pl.s) || pl.s === w[0]) return bad;
+    if (used[pl.s] >= RULES.slots) return 'Your side of that location is full.';
+    used[w[0]]--; used[pl.s]++;
+  }
+  for (const pl of plays) if (!pl.mv) {
+    if (pl.act) { const w = where(g, i, pl.uid); if (!w || !canAct(g, w[1])) return bad; continue; }
+    const c = g.p[i].hand.find(x => x.uid === pl.uid); if (!c || !LANES.includes(pl.s)) return 'That card isn’t in your hand.';
+    const no = barred(g, pl.s, i, c); if (no) return no;
+    e -= costOf(g, i, c); if (e < 0) return 'Not enough Mana.';
+    if (++used[pl.s] > RULES.slots) return 'Your side of that location is full.';
+  }
+  return null;
+}
+function reveal(g, plays) {
+  const order = [g.first, 1 - g.first], queue = [[], []];
+  for (const i of order) { g.who = i; for (const pl of plays[i]) if (pl.mv) { const w = where(g, i, pl.uid); if (!w || !canMove(g, w[1])) continue; w[1].moved = g.turn; shift(g, w[0], i, w[1], pl.s, `${own(g, i, w[1])} moves to ${sName(g, pl.s)}.`, { id: 'move', src: w[1].uid }, N(w[1].id)); } }
+  for (const i of [0, 1]) for (const pl of plays[i]) {
+    if (pl.mv) continue; if (pl.act) { queue[i].push(pl); continue; }
+    const P = g.p[i], c = P.hand.splice(P.hand.findIndex(x => x.uid === pl.uid), 1)[0];
+    P.energy -= costOf(g, i, c); c.up = false; g.stages[pl.s].side[i].push(c); queue[i].push({ s: pl.s, c });
+  }
+  for (const i of order) {
+    if (!plays[i].length) { g.who = i; step(g, `${g.p[i].name} plays nothing.`, [], 'pass'); }
+    for (const q of queue[i]) if (q.act) activate(g, i, q); else flip(g, q.s, i, q.c);
+  }
+  // end of turn: card NPs, then locations, left to right
+  for (const s of LANES) for (const i of order) for (const c of ups(g, s, i)) {
+    g.who = i;
+    if (has(c, 'gilles')) { const x = mk(g, 'horror'); if (add(g, s, i, x)) step(g, `${nm(c)} calls up a Sea Horror.`, [x], 'up', { id: 'gilles', src: c.uid }, N('gilles')); }
+    if (has(c, 'shuten') && ups(g, s, 1 - i).length) { g.call = N('shuten'); weaken(g, s, 1 - i, ups(g, s, 1 - i), 1, { id: 'shuten', src: c.uid }, 'Poison', () => 'Enemy cards here are Poisoned: -1 Power.'); g.call = null; }
+  }
+  for (const P of g.p) P.left = P.energy;
+  g.who = -1;
+  for (const s of LANES) {
+    if (stageIs(g, s, 'russia')) { const l = order.map(i => strongest(g, ups(g, s, i))).filter(Boolean); l.forEach(c => { c.mod++; }); if (l.length) step(g, `Only the strong survive in the Russian Lostbelt: ${l.map(c => own(g, c.o, c)).join(' and ')} ${l.length > 1 ? 'get' : 'gets'} +1 Power.`, l, 'up', { id: 'russia', stage: s }); }
+    if (stageIs(g, s, 'honnouji')) for (const i of order) { const x = weakest(g, ups(g, s, i)); if (x) weaken(g, s, i, [x], 1, { id: 'honnouji', stage: s }, 'Burn'); }
+    if (stageIs(g, s, 'mictlan') && g.turn === 4) for (const i of order) { const P = g.p[i]; if (!P.fallen.length || room(g, s, i) <= 0) continue; const id = P.fallen.splice((rnd(g) * P.fallen.length) | 0, 1)[0], x = mk(g, id); x.turn = g.turn; x.seq = ++g.seq; add(g, s, i, x); step(g, `The underworld gives back ${own(g, i, x)}.`, [x], 'up', { id: 'mictlan', stage: s }); }
+  }
+  if (g.turn >= g.last) { g.over = true; g.winner = leader(standing(g)); unmask(g); }
+  if (g.steps) g.tally = { turn: g.turn, rows: [0, 1].map(v => { const C = compute(g, v); return LANES.map(s => ({ n: g.stages[s].open ? stageById[g.stages[s].id].name : 'Hidden Location', t: [C.tot[s][v], C.tot[s][1 - v]], w: turnTo(holder(g, s, C, v), v) })); }) };
+}
+const unmask = g => g.stages.forEach(st => st.side.flat().forEach(c => { c.mask = null; }));
+const turnTo = (w, viewer) => w < 0 ? 0 : w === viewer ? 1 : -1;
+function playTurn(g, plays) { g.steps = []; reveal(g, plays); if (!g.over) beginTurn(g); const out = g.steps; g.steps = null; return out; }
+function concede(g, i) { g.over = true; g.winner = 1 - i; g.conceded = i; unmask(g); }
+
+// What player i may see. Enemy face-down cards show only their class card, and a Hidden True Name shows no name or Power.
+function snapshot(g, i) {
+  const C = compute(g, i), P = g.p[i], F = g.p[1 - i], back = c => `${def(c).metal} ${def(c).cls}`.toLowerCase();
+  const me = c => !c.up ? { u: c.uid, i: c.id, up: 0, b: back(c) } : { u: c.uid, i: c.id, p: C.pow[c.uid], up: 1, m: c.muted ? 1 : 0, k: c.mask ? 1 : undefined, f: c.st, mv: canMove(g, c) ? 1 : 0, ac: canAct(g, c) ? 1 : 0 };
+  const foe = c => !c.up ? { u: c.uid, up: 0, b: back(c) } : c.mask ? { u: c.uid, i: 'hidden', p: 0, up: 1, m: 0, f: c.st } : { u: c.uid, i: c.id, p: C.pow[c.uid], up: 1, m: c.muted ? 1 : 0, f: c.st };
+  return { turn: g.turn, last: g.last, energy: P.energy, first: g.first === i, charge: P.charge, deck: P.deck.length,
+    hand: P.hand.map(c => ({ u: c.uid, i: c.id, cost: costOf(g, i, c), p: def(c).power + c.mod })),
+    foe: { hand: F.hand.length, deck: F.deck.length },
+    rest: g.over ? P.deck.map(c => ({ i: c.id, p: def(c).power + c.mod })).reverse() : undefined,   // the undrawn deck, next card first, shown once the match is over
+    stages: g.stages.map((st, s) => { const m = mission(g, s, C, i);
+      return { id: st.open ? st.id : null, me: st.side[i].map(me), foe: st.side[1 - i].map(foe), t: [C.tot[s][i], C.tot[s][1 - i]], w: turnTo(holder(g, s, C, i), i), q: m && [m[i], m[1 - i]], no: barred(g, s, i, null), max: stageIs(g, s, 'gotter') ? 3 : 0 }; }) };
+}
+module.exports = { newGame, playTurn, reveal, check, compute, mission, holder, standing, leader, concede, snapshot, costOf, room, shuffle, canMove, canAct, CARDS };
