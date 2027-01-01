@@ -43,6 +43,7 @@ Name each file as listed below, as png, jpg or webp. Capitals, spaces, accents a
 
 | No. | Servant | File name |
 | --- | --- | --- |
+| 1 | Mash Kyrielight | Mash Kyrielight |
 | 2 | Artoria Pendragon | Artoria Pendragon |
 | 5 | Nero Claudius | Nero Claudius |
 | 6 | Siegfried | Siegfried |
@@ -52,10 +53,11 @@ Name each file as listed below, as png, jpg or webp. Capitals, spaces, accents a
 | 14 | Atalanta | Atalanta |
 | 21 | Leonidas I | Leonidas I |
 | 23 | Medusa | Medusa |
+| 24 | Georgios | Georgios |
 | 25 | Edward Teach | Edward Teach |
-| 26 | Marie Antoinette | Marie Antoinette |
+| 26 | Boudica | Boudica |
 | 27 | Ushiwakamaru | Ushiwakamaru |
-| 29 | Georgios | Georgios |
+| 29 | Marie Antoinette | Marie Antoinette |
 | 31 | Medea | Medea |
 | 32 | Gilles de Rais | Gilles de Rais |
 | 33 | Hans Christian Andersen | Hans Christian Andersen |
@@ -65,12 +67,14 @@ Name each file as listed below, as png, jpg or webp. Capitals, spaces, accents a
 | 37 | Zhuge Liang (Lord El-Melloi II) | Zhuge Liang Lord El-Melloi II |
 | 40 | Hassan of the Cursed Arm | Hassan of the Cursed Arm |
 | 47 | Heracles | Heracles |
+| 48 | Lancelot | Lancelot |
 | 49 | Lu Bu Fengxian | Lu Bu Fengxian |
 | 50 | Spartacus | Spartacus |
 | 52 | Vlad III | Vlad III |
 | 59 | Jeanne d’Arc | Jeanne dArc |
 | 62 | Tamamo-no-Mae | Tamamo-no-Mae |
 | 65 | Francis Drake | Francis Drake |
+| 74 | Nursery Rhyme | Nursery Rhyme |
 | 75 | Jack the Ripper | Jack the Ripper |
 | 76 | Mordred | Mordred |
 | 82 | Frankenstein | Frankenstein |
@@ -81,24 +85,38 @@ Name each file as listed below, as png, jpg or webp. Capitals, spaces, accents a
 | 106 | Jeanne d’Arc (Alter) | Jeanne dArc Alter |
 | 107 | Angra Mainyu | Angra Mainyu |
 | 108 | Iskandar | Iskandar |
+| 109 | EMIYA (Assassin) | EMIYA Assassin |
 | 110 | Hassan of the Hundred Personas | Hassan of the Hundred Personas |
 | 111 | Irisviel (Dress of Heaven) | Irisviel Dress of Heaven |
 | 112 | Shuten-Douji | Shuten-Douji |
+| 113 | Xuanzang Sanzang | Xuanzang Sanzang |
+| 115 | Sakata Kintoki (Rider) | Sakata Kintoki Rider |
+| 116 | Ibaraki-Douji | Ibaraki-Douji |
 | 117 | Fuuma Kotarou | Fuuma Kotarou |
 | 118 | Ozymandias | Ozymandias |
+| 120 | Nitocris | Nitocris |
 | 123 | Gawain | Gawain |
+| 150 | Merlin | Merlin |
 | 164 | Passionlip | Passionlip |
 | 166 | BB | BB |
+| 192 | Circe | Circe |
 | 199 | Semiramis | Semiramis |
-| 201 | Anastasia & Viy | Anastasia Viy |
 | 203 | Avicebron | Avicebron |
 | 206 | Achilles | Achilles |
 | 229 | Qin Shi Huang | Qin Shi Huang |
+| 235 | Li Shuwen (Assassin) | Li Shuwen Assassin |
+| 238 | Kingprotea | Kingprotea |
 | 239 | Kama | Kama |
+| 302 | Senji Muramasa | Senji Muramasa |
 | 309 | Morgan | Morgan |
+| 311 | Baobhan Sith | Baobhan Sith |
 | 312 | Mélusine | Melusine |
+| 318 | Anastasia & Viy | Anastasia Viy |
+| 375 | Takasugi Shinsaku | Takasugi Shinsaku |
+| 376 | Larva/Tiamat | LarvaTiamat |
+| 378 | Locusta | Locusta |
 
-Transformed servants and Familiars use `public/img/summons`, for both the small and full card. Pictures with a clear background work best. A Familiar can have several: add a dash and any word, such as `soldier-archer`, and the game picks one at random for each copy. Persona files start with `hassan`. Names: Melusine Albion, Persona, Sea Horror, Fuuma Ninja, Golem, Dragon Tooth Warrior, Soldier, Wyvern.
+These also have art slots, and use a drawn symbol or the original servant's art until then: Melusine Albion, Persona, Sea Horror, Fuuma Ninja, Golem, Dragon Tooth Warrior, Soldier, Wyvern, Piglet.
 
 | Location | File name | Now showing |
 | --- | --- | --- |
@@ -129,6 +147,11 @@ Transformed servants and Familiars use `public/img/summons`, for both the small 
 | Honnouji | Honnouji | Picture |
 | Kumano Hot Springs | Kumano Hot Springs | Picture |
 | Csejte Castle | Csejte Castle | Picture |
+| Traum | Traum | Drawn symbol |
+| Yamatai | Yamatai | Drawn symbol |
+| Onigashima | Onigashima | Drawn symbol |
+| Las Vegas | Las Vegas | Drawn symbol |
+| Imaginary Sea | Imaginary Sea | Drawn symbol |
 | Agartha | Agartha | Picture |
 | Chaldea | Chaldea | Picture |
 | Tunguska Sanctuary | Tunguska Sanctuary | Picture |

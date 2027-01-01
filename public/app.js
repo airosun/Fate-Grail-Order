@@ -366,10 +366,10 @@ document.addEventListener('click', e => {
   if (d.hand) {
     const v = view(), c = v.hand.find(x => x.u === +d.hand), left = locked() ? 0 : energyLeft(v), ok = c.cost <= left;
     const acts = locked() ? '' : ok ? `<div class="where">${v.stages.map((t, k) => `<button class="btn go" data-place="${k}" ${spaceAt(v, k) > 0 && !shutTo(v, k, c) ? '' : 'disabled'}>${laneName(v, k)}</button>`).join('')}</div>` : `<p class="cant">You have ${left} Mana left, and this costs ${c.cost}.</p>`;
-    return cardPop(c.i, { p: c.p, cost: c.cost, hand: locked() ? null : c.u, w: null }, ok && acts ? `<p>Play It At</p>${acts}` : acts, b);
+    return cardPop(c.i, { p: c.p, cost: c.cost, hand: locked() ? null : c.u, w: c.w || null }, ok && acts ? `<p>Play It At</p>${acts}` : acts, b);
   }
   if (d.place) return place(popCard, +d.place);
-  if (d.staged) { const c = view().hand.find(x => x.u === +d.staged); return cardPop(c.i, { p: c.p, cost: c.cost, w: null, why: onPower(e, b) }, `<button class="btn go" data-unstage="${c.u}">Take Back to Hand</button>`, b); }
+  if (d.staged) { const c = view().hand.find(x => x.u === +d.staged); return cardPop(c.i, { p: c.p, cost: c.cost, w: c.w || null, why: onPower(e, b) }, `<button class="btn go" data-unstage="${c.u}">Take Back to Hand</button>`, b); }
   if (d.unstage) { staged = staged.filter(p => p.uid !== +d.unstage); trim(); closeSheet(); return render(); }
   if (d.rest) { const c = (d.rest[0] === 'd' ? st.view.rest : st.view.hand)[+d.rest.slice(1)]; return cardPop(c.i, { p: c.p }, '<button class="btn go" data-act="unused">Back to Unused Cards</button>'); }
   if (d.look) {
