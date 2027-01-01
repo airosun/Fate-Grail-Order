@@ -183,7 +183,7 @@ const pool = () => D.cards.filter(c => filter === 'All' || c.style === filter).s
 const sceneVars = s => { const f = D.frames['stage-' + s.id], v = (k, [x, y, z]) => `--${k}p:${x}% ${y}%;--${k}z:${z / 100};`; return v('s', f.s) + v('f', f.f); };
 // A location with several pictures (Imaginary Sea) uses a different one each match; the server picks, so both players see the same.
 const sceneOf = s => s.img.scenes ? s.img.scenes[((st && st.view && st.view.pic) || 0) % s.img.scenes.length] : s.img.scene;
-const favArt = s => s.img.scene ? `<img class="scene${s.img.scenes ? ' dim' : s.id === 'onigashima' ? ' mid' : ''}" src="${enc(sceneOf(s))}" alt="" draggable="false" style="${sceneVars(s)}">` : s.img.emblem ? `<img class="emblem ${DARK.has(s.id) ? 'inv' : ''}" src="${enc(s.img.emblem)}" alt="" draggable="false">` : `<svg viewBox="0 0 64 64" aria-hidden="true">${STAGE_ART[s.id] || ''}</svg>`;
+const favArt = s => s.img.scene ? `<img class="scene${s.img.scenes ? ' dim' : s.id === 'onigashima' ? ' dusk' : ''}" src="${enc(sceneOf(s))}" alt="" draggable="false" style="${sceneVars(s)}">` : s.img.emblem ? `<img class="emblem ${DARK.has(s.id) ? 'inv' : ''}" src="${enc(s.img.emblem)}" alt="" draggable="false">` : `<svg viewBox="0 0 64 64" aria-hidden="true">${STAGE_ART[s.id] || ''}</svg>`;
 function placeSheet() {
   const row = s => { const on = edit.places.includes(s.id); return `<button class="favPick ${on ? 'on' : ''}" data-fav="${s.id}" aria-pressed="${on}"><span class="fav" style="--a:${s.a};--b:${s.b}">${favArt(s)}</span><span><b>${s.name}</b>${s.text}</span></button>`; };
   const box = $('#sheet > div'), at = box && box.querySelector('.favPick') ? box.scrollTop : 0, act = document.activeElement && document.activeElement.dataset.fav;
