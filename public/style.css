@@ -247,3 +247,4 @@ body { background: radial-gradient(120% 70% at 50% 0, #1c2f63 0, #101a36 60%) fi
 @media (max-width: 699px) { .slot .nm.slim { font-size: 10px; line-height: 14px; letter-spacing: -.02em; padding-left: 0; padding-right: 0; text-overflow: clip; } .slot .nm.two { font-size: 11px; line-height: 10.5px; white-space: normal; text-overflow: clip; padding-bottom: 3px; } .slot .card:has(.two) :is(.clsIcon, .effs) { bottom: 28px; } }
 .flipper .front.face .card .nm { font-size: var(--n, 25px) !important; line-height: 30px; }
 .stage .scene.dim, .favRow .scene.dim { filter: brightness(.95); }   /* the Imaginary Sea maps are already dark */
+.stage .scene.mid, .favRow .scene.mid { filter: brightness(.6); }   /* Lilim Harlot */
