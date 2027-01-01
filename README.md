@@ -90,7 +90,7 @@ Name each file as listed below, as png, jpg or webp. Capitals, spaces, accents a
 | 164 | Passionlip | Passionlip |
 | 166 | BB | BB |
 | 199 | Semiramis | Semiramis |
-| 201 | Anastasia | Anastasia |
+| 201 | Anastasia & Viy | Anastasia Viy |
 | 203 | Avicebron | Avicebron |
 | 206 | Achilles | Achilles |
 | 229 | Qin Shi Huang | Qin Shi Huang |

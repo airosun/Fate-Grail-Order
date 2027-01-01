@@ -55,7 +55,7 @@ const CARDS = [
   C('shuten', 112, 'Shuten-Douji', 'Assassin', 5, 'Weaken', 5, 6, 'end', 'Multicolored Poison: Divine Oni’s Liquor', 'End of Turn: Poison enemy cards here (-1 Power).', 'Earth, Chaotic, Evil, Female, Divine, Dragon, Demonic, Oni', { short: 'Shuten' }),
   C('morgan', 309, 'Morgan', 'Berserker', 5, 'Weaken', 6, 8, 'ongoing', 'Roadless Camelot', 'Ongoing: enemy cards here are Cursed (-2 Power, or -3 if they have the Round Table trait).', 'Earth, Lawful, Evil, Female, King, Fae, Artoria-face'),
 
-  C('anastasia', 201, 'Anastasia', 'Caster', 5, 'Control', 2, 2, 'reveal', 'Viy Viy Viy', 'On Reveal: Seal the last card your opponent played here if it costs 3 or less.', 'Man, Neutral, Balanced, Female'),
+  C('anastasia', 201, 'Anastasia & Viy', 'Caster', 5, 'Control', 2, 2, 'reveal', 'Viy Viy Viy', 'On Reveal: Seal the last card your opponent played here if it costs 3 or less.', 'Man, Neutral, Balanced, Female', { short: 'Anastasia' }),
   C('georgios', 29, 'Georgios', 'Rider', 2, 'Control', 3, 4, 'ongoing', 'Interfectum Dracones', 'Ongoing: enemy NPs that pick one of your cards here pick this instead.', 'Man, Lawful, Good, Male, Riding'),
   C('kama', 239, 'Kama', 'Assassin', 5, 'Control', 3, 4, 'reveal', 'Kama Sammohana', 'On Reveal: Charm your opponent. They can’t play cards here next turn.', 'Sky, Chaotic, Evil, Female, Divine, Riding'),
   C('vlad', 52, 'Vlad III', 'Berserker', 5, 'Control', 4, 5, 'ongoing', 'Kazikli Bey', 'Ongoing: whenever your opponent plays a card here, it Bleeds (-2 Power).', 'Earth, Chaotic, Evil, Male, King, Brynhildr’s Beloved'),
