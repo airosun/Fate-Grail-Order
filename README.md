@@ -149,7 +149,7 @@ These also have art slots, and use a drawn symbol or the original servant's art 
 | Csejte Castle | Csejte Castle | Picture |
 | Traum | Traum | Picture |
 | Yamatai | Yamatai | Picture |
-| Lilim Harlot | Lilim Harlot | Drawn symbol |
+| Lilim Harlot | Lilim Harlot | Picture |
 | Las Vegas | Las Vegas | Picture |
 | Imaginary Sea | Imaginary Sea | Picture |
 | Agartha | Agartha | Picture |
