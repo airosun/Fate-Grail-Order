@@ -140,7 +140,7 @@ const STAGES = [
   S('csejte', 'Csejte Castle', 'place', 'Cards here with the Female trait have +1 Power.', '#b04a70', '#38183c'),
   S('traum', 'Traum', 'place', 'End of turn: the player with less Power here adds a 2-Power Soldier here.', '#a85a3c', '#2c2030'),
   S('yamatai', 'Yamatai', 'place', 'Cards here with the Divine trait have +2 Power.', '#c08a4a', '#44283c'),
-  S('onigashima', 'Onigashima', 'place', 'Cards here that cost 1 or 2 have +2 Power.', '#b04a3a', '#2c1a30'),
+  S('onigashima', 'Lilim Harlot', 'place', 'Cards here that cost 1 or 2 have +2 Power.', '#a8486a', '#2c1838'),   // was Onigashima; the id stays so saved Parties keep working
   S('vegas', 'Las Vegas', 'place', 'When you play a card here, it gets +3 or -1 Power at random.', '#c8953a', '#3a1c48'),
   S('imaginary', 'Imaginary Sea', 'place', 'You can move each of your cards away from here once per turn.', '#3a5f9c', '#101638'),
   S('agartha', 'Agartha', 'mission', 'Master Mission: have the most different classes here.', '#4a8fa8', '#17324c'),
@@ -177,7 +177,7 @@ function art() {
   for (const c of [...CARDS, ...FORMS, ...TOKENS]) { const b = c.form && CARDS.find(x => x.id === c.form); cards[c.id] = { full: find(full, c) || (b && find(full, b)), face: find(face, c) || (b && !find(full, c) && find(face, b)) || null }; }
   // Summons: every picture whose name starts with the Familiar's name is a variant, and the game picks one at random for each copy.
   for (const c of [...FORMS, ...TOKENS]) { const k = key(c.file || c.name), l = Object.keys(sum).filter(f => f.startsWith(k)).sort().map(f => sum[f]); if (l.length) cards[c.id].summons = l; }
-  for (const s of STAGES) stages[s.id] = { scene: loc[key(s.name)] || null, emblem: emb[key(s.name)] || null };
+  for (const s of STAGES) { const k = key(s.name), many = Object.keys(loc).filter(f => f.startsWith(k) && f !== k).sort().map(f => loc[f]); stages[s.id] = { scene: loc[k] || many[0] || null, emblem: emb[k] || null, ...(!loc[k] && many.length > 1 ? { scenes: many } : {}) }; }   // several numbered pictures: each match uses a different one
   return { cards, stages, effects: Object.values(folder('effects')).map(f => path.basename(f, path.extname(f)).toLowerCase()) };
 }
 // Where the face is in each full picture: [x %, y %, zoom %]. Only used on small cards until that servant's portrait is uploaded.

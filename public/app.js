@@ -181,7 +181,9 @@ const filters = () => `<div class="filters">${groups.map(g => `<button class="ch
 const pool = () => D.cards.filter(c => filter === 'All' || c.style === filter).sort((a, b) => a.no - b.no);   // FGO number order
 // an uploaded scene fills the location; otherwise its FGO emblem or a drawn symbol sits behind the text
 const sceneVars = s => { const f = D.frames['stage-' + s.id], v = (k, [x, y, z]) => `--${k}p:${x}% ${y}%;--${k}z:${z / 100};`; return v('s', f.s) + v('f', f.f); };
-const favArt = s => s.img.scene ? `<img class="scene" src="${enc(s.img.scene)}" alt="" draggable="false" style="${sceneVars(s)}">` : s.img.emblem ? `<img class="emblem ${DARK.has(s.id) ? 'inv' : ''}" src="${enc(s.img.emblem)}" alt="" draggable="false">` : `<svg viewBox="0 0 64 64" aria-hidden="true">${STAGE_ART[s.id] || ''}</svg>`;
+// A location with several pictures (Imaginary Sea) uses a different one each match; the server picks, so both players see the same.
+const sceneOf = s => s.img.scenes ? s.img.scenes[((st && st.view && st.view.pic) || 0) % s.img.scenes.length] : s.img.scene;
+const favArt = s => s.img.scene ? `<img class="scene${s.img.scenes ? ' dim' : ''}" src="${enc(sceneOf(s))}" alt="" draggable="false" style="${sceneVars(s)}">` : s.img.emblem ? `<img class="emblem ${DARK.has(s.id) ? 'inv' : ''}" src="${enc(s.img.emblem)}" alt="" draggable="false">` : `<svg viewBox="0 0 64 64" aria-hidden="true">${STAGE_ART[s.id] || ''}</svg>`;
 function placeSheet() {
   const row = s => { const on = edit.places.includes(s.id); return `<button class="favPick ${on ? 'on' : ''}" data-fav="${s.id}" aria-pressed="${on}"><span class="fav" style="--a:${s.a};--b:${s.b}">${favArt(s)}</span><span><b>${s.name}</b>${s.text}</span></button>`; };
   const box = $('#sheet > div'), at = box && box.querySelector('.favPick') ? box.scrollTop : 0, act = document.activeElement && document.activeElement.dataset.fav;
@@ -379,7 +381,7 @@ document.addEventListener('click', e => {
     return cardPop(d.look, { u: c.u, p: c.p, mask: c.k, eff: c.f, w: c.w || [], a: c.a, why: onPower(e, b) }, acts, b);
   }
   if (d.use) return use(+d.use, d.how, d.to === undefined ? undefined : +d.to);
-  if (d.stage) { const s = stage[d.stage]; return sheet(head(s.name) + (s.img.scene ? `<img class="sceneBig" src="${enc(s.img.scene)}" alt="">` : '') + `<p>${s.text}</p>${s.tier === 'mission' ? '<p class="hint">If the Master Mission is tied, higher total Power wins.</p>' : ''}`); }
+  if (d.stage) { const s = stage[d.stage]; return sheet(head(s.name) + (s.img.scene ? `<img class="sceneBig" src="${enc(sceneOf(s))}" alt="">` : '') + `<p>${s.text}</p>${s.tier === 'mission' ? '<p class="hint">If the Master Mission is tied, higher total Power wins.</p>' : ''}`); }
   if (d.toggle) return toggle(d.toggle);
   if (d.fav) return favourite(d.fav);
   if (d.card) return cardPop(d.card, {}, page === 'edit' && !st ? `<button class="btn go" data-toggle="${d.card}">${edit.cards.includes(d.card) ? 'Take Out' : 'Add to Party'}</button>` : '', b);

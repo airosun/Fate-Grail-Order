@@ -47,7 +47,7 @@ const FX = {
   // second set
   lancelot: ['claw', '#8a9aff', 'aura'], nitocris: ['pyramid', '#b8f0ff', 'beam'], ibaraki: ['flame', '#ff9a4a', 'aura'], kiritsugu: ['clock', '#c8d0ff', 'hand'], mash: ['crest', '#d8c0ff', 'aura'], boudica: ['crest', '#ff9a7a', 'shoot'], nursery: ['page', '#ffb8e0', 'hand'], merlin: ['petal', '#ffc0f0', 'drop'], tiamat: ['wave', '#8fe0ff', 'aura'],
   takasugi: ['gear', '#ff7ab0', 'drop'], locusta: ['leaf', '#b06be0', 'shoot'], baobhan: ['needle', '#ff5a7a', 'shoot'], li: ['fist', '#ffb35a', 'slash'], circe: ['star', '#ffb0d0', 'shoot'], muramasa: ['sword', '#ff8a5a', 'hand'], protea: ['tree', '#b8a0ff', 'aura'], kintoki: ['bolt', '#ffd84a', 'shoot'], xuanzang: ['palm', '#ffd88a', 'shoot'],
-  traum: ['flag', '#ffb08a', 'drop'], yamatai: ['sun', '#ffd88a', 'aura'], onigashima: ['skull', '#ff8a7a', 'aura'], vegas: ['diamond', '#ffd84a', 'aura'], imaginary: ['wave', '#8fb0ff', 'aura'],
+  traum: ['flag', '#ffb08a', 'drop'], yamatai: ['sun', '#ffd88a', 'aura'], onigashima: ['star', '#ff9ac0', 'aura'], vegas: ['diamond', '#ffd84a', 'aura'], imaginary: ['wave', '#8fb0ff', 'aura'],
   // shared and locations
   move: ['wind', '#ffffff', 'aura'], transform: ['star', '#8fd8ff', 'beam'], release: ['eye', '#ffd84a', 'aura'], gain: ['star', '#8ee07a', 'aura'], fizz: ['smoke', '#8a9ac0', 'aura'], crush: ['cross', '#ffb45c', 'aura'],
   fuyuki: ['flame', '#ff7a3d', 'drop'], orleans: ['wing', '#9ad06a', 'drop'], okeanos: ['wave', '#7fd0ff', 'hand'], america: ['bolt', '#d0a0ff', 'hand'], solomon: ['ring', '#ffd84a', 'aura'], shinjuku: ['wind', '#8fc4ff', 'aura'], salem: ['hex', '#8fd8ff', 'aura'], russia: ['crystal', '#dff4ff', 'aura'], sin: ['glyph', '#8fe0d8', 'aura'],

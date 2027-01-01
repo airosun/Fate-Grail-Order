@@ -21,6 +21,7 @@ const sockOf = m => m && m.sid && io.sockets.sockets.get(m.sid);
 
 // A friend room works like the other games: everyone who joins stands in line, the host begins, and the first two in line play.
 // Everyone else watches from the stands. A CPU room goes straight to the match.
+let pic = Math.floor(Math.random() * 7);   // Imaginary Sea has 7 maps and goes through them match by match
 // phase: lobby (the line) -> select (the two players pick Parties) -> battle
 const MAX_MEMBERS = 8;
 const line = r => r.members.filter(m => !m.stand), nextUp = r => line(r).filter(m => !m.away).slice(0, 2);
@@ -54,6 +55,7 @@ function arm(r) {
 }
 function begin(r) {
   r.g = E.newGame(r.seats.map(s => s.deck), r.seats.map(s => s.name), (Math.random() * 2 ** 31) | 0, null, r.seats.map(s => s.places));
+  r.g.pic = pic; if (r.g.stages.some(x => x.id === 'imaginary')) pic++;   // which Imaginary Sea map: never the same one twice in a row
   r.log = []; note(r, r.g.opening); delete r.g.opening;
   r.match = ++matchNo; r.plays = [null, null]; r.steps = []; r.stepTurn = 0; r.phase = 'battle'; r.seats.forEach(s => { s.again = false; });
   arm(r); send(r);

@@ -404,7 +404,7 @@ function snapshot(g, i) {
   const about = c => { const x = why[c.uid]; return { w: x.w.length ? x.w : undefined, a: x.a.length ? [...new Set(x.a)] : undefined }; };   // the Power breakdown and the traits in use
   const me = c => !c.up ? { u: c.uid, i: c.id, up: 0, b: back(c) } : { u: c.uid, i: c.id, p: C.pow[c.uid], up: 1, m: c.muted ? 1 : 0, k: c.mask ? 1 : undefined, f: c.st, mv: canMove(g, c) ? 1 : 0, ac: canAct(g, c) ? 1 : 0, ...about(c) };
   const foe = c => !c.up ? { u: c.uid, up: 0, b: back(c) } : c.mask ? { u: c.uid, i: 'hidden', p: 0, up: 1, m: 0, f: c.st } : { u: c.uid, i: c.id, p: C.pow[c.uid], up: 1, m: c.muted ? 1 : 0, f: c.st, ...about(c) };
-  return { turn: g.turn, last: g.last, energy: P.energy, first: g.first === i, charge: P.charge, deck: P.deck.length,
+  return { turn: g.turn, pic: g.pic, last: g.last, energy: P.energy, first: g.first === i, charge: P.charge, deck: P.deck.length,
     hand: P.hand.map(c => ({ u: c.uid, i: c.id, cost: costOf(g, i, c), p: def(c).power + c.mod, w: c.log && c.log.length ? c.log : undefined })),
     foe: { hand: F.hand.length, deck: F.deck.length },
     rest: g.over ? P.deck.map(c => ({ i: c.id, p: def(c).power + c.mod })).reverse() : undefined,   // the undrawn deck, next card first, shown once the match is over

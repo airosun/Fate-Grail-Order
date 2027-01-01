@@ -147,11 +147,11 @@ These also have art slots, and use a drawn symbol or the original servant's art 
 | Honnouji | Honnouji | Picture |
 | Kumano Hot Springs | Kumano Hot Springs | Picture |
 | Csejte Castle | Csejte Castle | Picture |
-| Traum | Traum | Drawn symbol |
-| Yamatai | Yamatai | Drawn symbol |
-| Onigashima | Onigashima | Drawn symbol |
-| Las Vegas | Las Vegas | Drawn symbol |
-| Imaginary Sea | Imaginary Sea | Drawn symbol |
+| Traum | Traum | Picture |
+| Yamatai | Yamatai | Picture |
+| Lilim Harlot | Lilim Harlot | Drawn symbol |
+| Las Vegas | Las Vegas | Picture |
+| Imaginary Sea | Imaginary Sea | Picture |
 | Agartha | Agartha | Picture |
 | Chaldea | Chaldea | Picture |
 | Tunguska Sanctuary | Tunguska Sanctuary | Picture |
