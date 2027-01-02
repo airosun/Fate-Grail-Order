@@ -49,7 +49,7 @@ function cardHTML(id, o = {}) {
   const d = card[id], p = o.p ?? d.power, diff = p - d.power;
   return `<div class="card m-${d.metal} ${d.token ? 'extra' : ''} ${o.cls || ''}" style="--c:${colorOf(d)}">${picture(id, o.full, o.lazy, o.u)}` +
     (o.cost !== undefined && o.cost !== null ? `<span class="cost">${o.cost}</span>` : '') + (o.mask ? `<span class="eye">${ICON.eye}</span>` : '') + (o.can ? `<span class="can">${o.can === 'mv' ? ICON.move : ICON.act}</span>` : '') + (o.tag ? `<span class="tag">${o.tag}</span>` : '') +
-    `<span class="pow r-${d.hidden ? 'e' : rankOf(p).id} ${d.hidden ? '' : diff > 0 ? 'hi' : diff < 0 ? 'lo' : ''}">${d.hidden ? '?' : p}</span>${clsIcon(d)}${o.eff && o.eff.length ? `<span class="effs">${o.eff.map(effIcon).join('')}</span>` : ''}${o.full ? `<span class="nm" style="--n:${Math.min(25, Math.floor(480 / d.name.length))}px">${esc(d.name)}` : `<span class="nm${nameOf(id).length < 10 ? '' : nameOf(id).includes(' ') ? ' two' : nameOf(id).length > 10 ? ' slim' : ''}">${esc(nameOf(id))}`}</span></div>`;
+    `<span class="pow r-${d.hidden ? 'e' : rankOf(p).id} ${d.hidden ? '' : diff > 0 ? 'hi' : diff < 0 ? 'lo' : ''}">${d.hidden ? '?' : p}</span>${clsIcon(d)}${o.eff && o.eff.length ? `<span class="effs">${o.eff.map(effIcon).join('')}</span>` : ''}${o.full ? `<span class="nm" style="--n:${Math.min(25, Math.floor(375 / d.name.length))}px">${esc(d.name)}` : `<span class="nm${nameOf(id).length < 10 ? '' : nameOf(id).includes(' ') ? ' two' : nameOf(id).length > 10 ? ' slim' : ''}" style="--len:${nameOf(id).length}">${esc(nameOf(id))}`}</span></div>`;
 }
 const textOf = id => card[id].text || (card[id].form ? 'A transformed servant. No other NP.' : 'A Familiar with no NP.');
 function sheet(html) { const e = $('#sheet'); e.classList.remove('pop'); popCard = null; e.innerHTML = `<div role="dialog" aria-modal="true">${html}</div>`; e.hidden = false; const b = e.querySelector('button'); if (b) b.focus(); }
@@ -82,26 +82,30 @@ function cardPop(id, o = {}, actions = '', from = null) {
   if (!calm.matches) { const cut = [90, 270, 450].map(d => .45 + .55 * (d - 20) / 520), swap = v => [{ opacity: v }, ...cut.flatMap((offset, k) => [{ opacity: k % 2 ? 1 - v : v, offset }, { opacity: k % 2 ? v : 1 - v, offset }]), { opacity: 1 - v }]; [['.front', 1], ['.rear', 0]].forEach(([q, v]) => f.querySelector(q).animate(swap(v), { duration: 950, easing: 'ease-in-out' })); }
   e.querySelector('.btns .btn:not([disabled])').focus({ preventScroll: true });
 }
-function help() {
+function rules() {
   const list = k => D.stages.filter(x => x.tier === k).map(x => `<li><b>${x.name}:</b> ${x.text.replace('Master Mission: ', '').replace(/^./, c => c.toUpperCase())}</li>`).join('');
   const traits = {}; for (const c of D.cards) for (const x of c.traits) (traits[x] = traits[x] || []).push(nameOf(c.id));
-  sheet(head('How to Play') + `<ul><li><b>Claim two of the three Holy Grails.</b> Each location holds one. After turn 6, the higher total Power at a location claims it, unless it’s a Master Mission. If Grails are tied, total Power across the board decides.</li><li>You get 1 Mana on turn 1, 2 on turn 2, up to 6. Unspent Mana is lost.</li><li>Both Masters choose at once. Cards flip after you both end the turn, and whoever is winning flips first.</li><li>Each side of a location holds 4 cards.</li><li>Drag a card to a location, or tap it to read it and choose where to play it. You can take it back until you end your turn.</li><li>Cards with a glowing corner can move or activate this turn. Tap one to use it. Moves happen before any cards flip.</li><li>Tap the Power number on a card in play to see what makes it up.</li></ul>
-  <h3>Noble Phantasms</h3><p>Every servant’s ability is their Noble Phantasm, or NP.</p><ul><li><b>On Reveal</b> happens once, when the card flips.</li><li><b>Ongoing</b> is active while the card is in play.</li><li><b>Activate</b> is used once, on any turn after the card is played.</li><li><b>End of Turn</b> repeats every turn.</li><li><b>Guts</b> keeps a servant in play when they would be destroyed.</li><li><b>Transform</b> turns a servant into a stronger form for good.</li><li><b>Hidden True Name</b> shows your opponent only a class card. The servant’s Power still counts, but your opponent can’t see it.</li><li><b>Familiars</b> are summoned by NPs and can’t go in a Party.</li></ul>
-  <h3>Effects</h3><ul class="effList">${[['Curse', 'loses Power'], ['Poison', 'loses Power'], ['Burn', 'loses Power'], ['Bleed', 'loses Power'], ['Drain', 'loses Power to an enemy'], ['NP Seal', 'its NP stops working']].map(([e, x]) => `<li>${effIcon(e)}<b>${e}:</b> ${x}</li>`).join('')}</ul>
-  <h3>Rank</h3><p>A card’s rank follows its current Power.</p><ul class="ranks">${D.ranks.slice().reverse().map((x, i, a) => `<li><span class="pow r-${x.id}">${x.name}</span>${i === a.length - 1 ? `${x.min} or more` : i ? `${x.min} to ${a[i + 1].min - 1}` : '1 or less'}</li>`).join('')}</ul>
-  <h3>Traits</h3><p>Servants keep their FGO traits. Some NPs and locations look for one. When you open a card in play, a gold trait is one that’s being used right now.</p><ul class="traitList">${Object.keys(traits).sort().map(x => `<li><b>${esc(x)}:</b> ${esc(traits[x].join(', '))}</li>`).join('')}</ul>
-  <h3>Singularities and Lostbelts</h3><p>Each Party has 3 Rayshift Points. A match uses 3 of the 6 that you and your opponent bring, so a location you both picked is more likely.</p><ul>${list('place')}</ul><h3>Master Missions</h3><p>These have their own way to win. Ties go to higher total Power, and a match has one at most.</p><ul>${list('mission')}</ul>`);
+  return [['play', 'How to Play', `<ul><li><b>Claim two of the three Holy Grails.</b> Each location holds one. After turn 6, the higher total Power at a location claims it, unless it’s a Master Mission. If Grails are tied, total Power across the board decides.</li><li>You get 1 Mana on turn 1, 2 on turn 2, up to 6. Unspent Mana is lost.</li><li>Both Masters choose at once. Cards flip after you both end the turn, and whoever is winning flips first.</li><li>Each side of a location holds 4 cards.</li><li>Drag a card to a location, or tap it to read it and choose where to play it. You can take it back until you end your turn.</li><li>Cards with a glowing corner can move or activate this turn. Tap one to use it. Moves happen before any cards flip.</li><li>Tap the Power number on a card in play to see what makes it up.</li></ul>
+  <h3>Rank</h3><p>A card’s rank follows its current Power.</p><ul class="ranks">${D.ranks.slice().reverse().map((x, i, a) => `<li><span class="pow r-${x.id}">${x.name}</span>${i === a.length - 1 ? `${x.min} or more` : i ? `${x.min} to ${a[i + 1].min - 1}` : '1 or less'}</li>`).join('')}</ul>`],
+  ['np', 'NPs and Effects', `<h3>Noble Phantasms</h3><p>Every servant’s ability is their Noble Phantasm, or NP.</p><ul><li><b>On Reveal</b> happens once, when the card flips.</li><li><b>Ongoing</b> is active while the card is in play.</li><li><b>Activate</b> is used once, on any turn after the card is played.</li><li><b>End of Turn</b> repeats every turn.</li><li><b>Guts</b> keeps a servant in play when they would be destroyed.</li><li><b>Transform</b> turns a servant into a stronger form for good.</li><li><b>Hidden True Name</b> shows your opponent only a class card. The servant’s Power still counts, but your opponent can’t see it.</li><li><b>Familiars</b> are summoned by NPs and can’t go in a Party.</li></ul>
+  <h3>Effects</h3><ul class="effList">${[['Curse', 'loses Power'], ['Poison', 'loses Power'], ['Burn', 'loses Power'], ['Bleed', 'loses Power'], ['Drain', 'loses Power to an enemy'], ['NP Seal', 'its NP stops working']].map(([e, x]) => `<li>${effIcon(e)}<b>${e}:</b> ${x}</li>`).join('')}</ul>`],
+  ['traits', 'Traits', `<h3>Traits</h3><p>Servants keep their FGO traits. Some NPs and locations look for one. When you open a card in play, a gold trait is one that’s being used right now.</p><ul class="traitList">${Object.keys(traits).sort().map(x => `<li><b>${esc(x)}:</b> ${esc(traits[x].join(', '))}</li>`).join('')}</ul>`],
+  ['places', 'Locations', `<h3>Singularities and Lostbelts</h3><p>Each Party has 3 Rayshift Points. A match uses 3 of the 6 that you and your opponent bring, so a location you both picked is more likely.</p><ul>${list('place')}</ul><h3>Master Missions</h3><p>These have their own way to win. Ties go to higher total Power, and a match has one at most.</p><ul>${list('mission')}</ul>`]];
 }
+function help() { const l = rules(); sheet(head('How to Play') + l.map(x => x[2]).join('')); }
+let ruleTab = 'play';
+const rulesPage = () => { const l = rules(), on = l.find(x => x[0] === ruleTab); return `<div class="rules"><div class="ruleTabs" role="tablist">${l.map(([k, n]) => `<button role="tab" aria-selected="${k === ruleTab}" data-rule="${k}">${n}</button>`).join('')}</div><div class="ruleBox" role="tabpanel">${on[2]}</div></div>`; };
 
 // ---------- menu pages ----------
 function home() {
   const [w1, w2, w3] = homeFaces();
-  return `<div class="home"><div class="title"><h1><small>Fate</small>Grail Order</h1><p>Claim two of three Holy Grails. Six turns, and both Masters choose at once.</p></div>
-  <div class="nameRow"><label for="name">Your Name</label><input id="name" maxlength="14" autocomplete="off" placeholder="Player" value="${esc(store.get('name', ''))}"></div>
+  return `<div class="home"><div class="title"><h1><small>Fate</small>Grail Order</h1></div>
+  <div class="homeTabs" role="tablist">${[['home', 'Play'], ['rules', 'Rules']].map(([k, n]) => `<button role="tab" aria-selected="${page === k}" data-go="${k}">${n}</button>`).join('')}</div>
+  ${page === 'rules' ? rulesPage() : `  <div class="nameRow"><label for="name">Your Name</label><input id="name" maxlength="14" autocomplete="off" placeholder="Player" value="${esc(store.get('name', ''))}"></div>
   ${acctLine('home')}
   <nav class="menu"><button class="tile tCpu" data-go="cpu"><b>Play the CPU</b><span>Test a Party right away</span>${tileArt(w1)}</button>
   <button class="tile tRoom" data-go="room"><b>Play a Friend</b><span>Share a 4-letter room code</span>${tileArt(w2)}</button>
-  <button class="tile tDeck" data-go="decks"><b>Servants and Parties</b><span>See all ${D.cards.length} servants, build a Party of 12</span>${tileArt(w3)}</button></nav></div>`;
+  <button class="tile tDeck" data-go="decks"><b>Servants and Parties</b><span>See all ${D.cards.length} servants, build a Party of 12</span>${tileArt(w3)}</button></nav>`}</div>`;
 }
 // ---------- accounts ----------
 // Signed out: decks live in this browser. Signed in: they live in the account, and any built here beforehand move over.
@@ -301,8 +305,8 @@ async function onState(s) {
 }
 function render() {
   if (!D) return;
-  const keep = [...document.querySelectorAll('.filters')].map(e => e.scrollLeft), act = document.activeElement, k = act && ['data-hand', 'data-act', 'data-tab', 'data-filter', 'data-card', 'data-toggle', 'data-deck'].map(a => act.hasAttribute(a) && `[${a}="${CSS.escape(act.getAttribute(a))}"]`).find(Boolean);
-  app.innerHTML = st && st.phase === 'battle' ? battle() : st ? lobby() : { home, cpu: cpuPage, room: roomPage, decks: decksPage, edit: editPage }[page]();
+  const keep = [...document.querySelectorAll('.filters')].map(e => e.scrollLeft), act = document.activeElement, k = act && ['data-hand', 'data-act', 'data-tab', 'data-filter', 'data-card', 'data-toggle', 'data-deck', 'data-rule', 'data-go'].map(a => act.hasAttribute(a) && `[${a}="${CSS.escape(act.getAttribute(a))}"]`).find(Boolean);
+  app.innerHTML = st && st.phase === 'battle' ? battle() : st ? lobby() : { home, rules: home, cpu: cpuPage, room: roomPage, decks: decksPage, edit: editPage }[page]();
   document.querySelectorAll('.filters').forEach((e, i) => { e.scrollLeft = keep[i] || 0; });
   if (k) { const e = app.querySelector(k); if (e) e.focus({ preventScroll: true }); }
 }
@@ -362,6 +366,7 @@ document.addEventListener('click', e => {
   if (b && b.classList.contains('flipper') && $('#sheet .why') && e.target.closest('[data-why], .pow')) return flipWhy(true);
   if (d.act) return ACT[d.act]();
   if (!b) return;
+  if (d.rule) { ruleTab = d.rule; return render(); }
   if (d.go) return go(d.go);
   if (d.tab) { if (tab !== d.tab) { tab = d.tab; filter = 'All'; render(); scrollTo(0, 0); } return; }
   if (d.filter) { filter = d.filter; return render(); }
