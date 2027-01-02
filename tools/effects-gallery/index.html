@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fate/Grail Order effects gallery</title>
+<meta name="claude:search" content="A gallery of every battle effect in the Fate/Grail Order card game. Tap an effect to play it on a small board, then change its symbol, color or motion, swap in your own picture, leave a note about what to fix, or add a new effect. Changes save by themselves. Also known as an animation viewer, VFX gallery or effect editor.">
+<style>
+@font-face{font-family:PO;font-weight:800;src:url(fonts/cinzel-latin-800-normal.woff2)}
+@font-face{font-family:B;font-weight:500;src:url(fonts/barlow-latin-500-normal.woff2)}
+@font-face{font-family:B;font-weight:700;src:url(fonts/barlow-latin-700-normal.woff2)}
+:root{--bg:#101a36;--deep:#080e20;--panel:#1d2c56;--line:#4463a4;--text:#f1f5ff;--soft:#b6c5e8;--gold:#e4bb52;--ink:#15110a;--good:#8ee07a;--bad:#ff9a86}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--text);font:500 16px/1.45 B,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}button{border:0;background:var(--panel);border-radius:6px;min-height:44px;padding:8px 14px;font:800 15px/1.1 PO,serif;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}:focus-visible{outline:3px solid #ffe3a0;outline-offset:2px}.go{background:var(--gold);color:var(--ink)}
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;background:var(--deep);border:2px solid var(--line);border-radius:6px}
+h1,h2,p{margin:0}h1{font:800 24px/1.1 PO,serif}h2{font:800 21px/1.1 PO,serif}label,.lab{display:block;font-weight:700;font-size:15px;margin:14px 0 5px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between}#save{font-size:15px;color:var(--soft)}
+.side{display:contents}
+.show{position:sticky;top:0;z-index:5;margin:0 -16px;padding:10px 16px;background:radial-gradient(circle at 50% 40%,#24386e,#0b1226);border-block:2px solid var(--gold)}
+.now{display:flex;gap:8px;align-items:center;margin-bottom:8px}.now div{flex:1}.now b{display:block;font:800 17px/1.1 PO,serif}.now span{font-size:14px;color:var(--soft)}
+.lanes{max-width:300px;margin:0 auto;display:grid;gap:5px;justify-items:center}.row{display:flex;gap:6px}
+.slot{width:54px;height:58px;border:2px solid var(--gold);border-radius:5px;background:var(--deep)}.slot>*{width:100%;height:100%;overflow:hidden;border-radius:3px}.slot img{width:100%;height:100%;object-fit:cover;display:block}.slot.me{border-color:#5a9cff}.slot.foe{border-color:#e0637a}
+.mid{width:180px;height:34px;display:grid;place-items:center;background:#060a18;border-radius:5px;font:800 13px/1.1 PO,serif;color:var(--soft)}
+.ends{display:flex;justify-content:space-between;max-width:420px;margin:4px auto 0;font-size:13px;color:var(--soft)}
+@media (min-width:900px){.wrap{grid-template-columns:400px minmax(0,1fr);gap:20px}header{grid-column:1/-1}.side{display:block;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;border:2px solid var(--gold);border-radius:10px;background:#0c1530}.show{margin:0;border:0;border-bottom:2px solid var(--gold)}.slot{width:76px;height:80px}.mid{height:42px;width:240px}.edit{padding:0 16px 18px}#toEdit{display:none}}
+</style>
+<div class="wrap">
+<header><h1>Effects gallery</h1><span id="save" role="status">Loading</span></header>
+<div class="side">
+  <section class="show" aria-label="Preview">
+    <div class="now"><div><b id="title">Loading</b><span id="sub"></span></div><button id="toEdit">Change</button><button class="go" id="play">Play</button></div>
+    <div class="lanes"><div class="row"><div class="slot foe" data-u="2"><div><img src="img/artoria.webp" alt=""></div></div><div class="slot foe" data-u="3"><div><img src="img/gil.webp" alt=""></div></div></div><div class="lane"><div class="mid" id="place">Location</div></div><div class="row"><div class="slot me" data-u="4"><div><img src="img/mash.webp" alt=""></div></div><div class="slot me" data-u="1"><div id="actor"></div></div></div></div>
+    <div class="ends"><span class="bar"><span class="who">Opponent’s hand</span></span><span class="hand">Your hand and Mana</span></div>
+  </section>
+<style>
+.edit p.what{color:var(--soft);margin-top:12px;max-width:65ch}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}#color{padding:4px}textarea{min-height:96px;resize:vertical}
+.syms{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;max-height:210px;overflow-y:auto;padding:3px}.syms button{padding:8px;min-height:46px;aspect-ratio:1;background:var(--deep)}.syms button[aria-pressed=true]{background:var(--gold);color:var(--ink)}svg{display:block;width:100%;height:100%}
+.pic{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.pic label{margin:0;display:grid;place-items:center;min-height:44px;padding:8px 14px;background:var(--panel);border-radius:6px;font:800 15px/1.1 PO,serif;cursor:pointer}.pic input{position:absolute;width:1px;height:1px;opacity:0;min-height:0;padding:0}.pic label:focus-within{outline:3px solid #ffe3a0}.msg{font-size:15px;color:var(--bad)}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+</style>
+  <section class="edit" id="edit" aria-label="Change this effect">
+    <p class="what" id="what"></p>
+    <div id="nameBox" hidden><label for="name">Effect name</label><input id="name" maxlength="60" autocomplete="off"></div>
+    <label for="note" id="noteLab">What should change?</label><textarea id="note" maxlength="1500" placeholder="For example: make the sword bigger and slower"></textarea>
+    <div id="look"><div class="two"><div><label for="move">Motion</label><select id="move"></select></div><div><label for="color">Color</label><input type="color" id="color"></div></div>
+    <div class="lab" id="symLab">Symbol</div><div class="syms" id="syms" role="group" aria-labelledby="symLab"></div></div>
+    <div class="pic"><label><span id="picText">Use My Own Picture</span><input type="file" id="pic" accept="image/png,image/webp,image/jpeg,image/gif,image/svg+xml"></label><button id="noPic" hidden>Remove Picture</button></div><p class="msg" id="msg" role="alert"></p>
+    <div class="acts"><button id="reset">Back to Original</button><button id="del" hidden>Delete This Effect</button></div>
+  </section>
+</div>
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.tools input{flex:1 1 180px}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.chips button{font-size:14px;padding:6px 12px}.chips [aria-pressed=true]{background:var(--gold);color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.fx{position:relative;display:grid;grid-template-rows:84px auto;gap:6px;padding:8px 6px 10px;text-align:center;background:#0b1328;border:2px solid var(--panel);font:800 13px/1.15 PO,serif;align-content:start}.fx[aria-pressed=true]{border-color:var(--gold)}
+.fx .s{width:58px;height:58px;margin:13px auto;filter:drop-shadow(0 0 7px currentColor)}.fx .f{position:absolute;left:6px;top:6px;width:30px;height:30px;border-radius:4px;object-fit:cover}.fx small{display:block;font:500 13px/1.25 B,sans-serif;color:var(--soft);margin-top:3px}
+.fx .tag{position:absolute;right:5px;top:5px;background:var(--gold);color:var(--ink);font:700 13px/1 B,sans-serif;padding:4px 6px;border-radius:4px}.words{display:grid;place-items:center;height:84px;font:800 20px/1 PO,serif;color:var(--gold)}.none{color:var(--soft);padding:20px 0}
+#fx{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden}#fx>*{position:absolute}.sym svg{width:100%;height:100%;filter:drop-shadow(0 0 5px currentColor) drop-shadow(0 2px 2px #0009)}.ring{width:90px;height:90px;border:6px solid currentColor;border-radius:50%}.spark{width:9px;height:9px;border-radius:50%}
+.cut{width:120px;height:7px;background:currentColor;clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%);filter:drop-shadow(0 0 4px currentColor)}.beam{height:340px;background:linear-gradient(to top,currentColor,transparent)}.num{font:800 29px/1 PO,serif;text-shadow:0 0 3px var(--deep),0 2px 0 var(--deep),2px 0 0 var(--deep),-2px 0 0 var(--deep)}.num.hi{color:var(--good)}.num.lo{color:var(--bad)}
+.call{font:800 15px/1.1 PO,serif;background:#080e20f0;color:#fff;border:2px solid;border-radius:5px;padding:5px 10px;white-space:nowrap;z-index:3}.shard{border-radius:5px;overflow:hidden}.shard>*,.shard img{width:100%;height:100%;object-fit:cover}
+.banner{height:118px;display:grid;place-content:center;text-align:center;background:var(--gold);color:var(--ink);clip-path:polygon(0 16%,100% 0,100% 84%,0 100%)}.banner b{font:800 42px/1 PO,serif}.banner span{font:700 15px/1.2 PO,serif}
+#fx>.finale{inset:0}.finale .dim{position:absolute;inset:0;background:#04071ac9}.band{position:absolute;left:0;right:0;height:clamp(190px,27vh,250px);margin-top:calc(clamp(190px,27vh,250px)/-2);display:grid;place-content:center;gap:8px;text-align:center;color:#fff}.band>i{position:absolute;inset:0}.band .edge{background:var(--gold);clip-path:polygon(0 13%,100% 0,100% 87%,0 100%)}.band .fill{background:#9a1f38;clip-path:polygon(0 19%,100% 6%,100% 81%,0 94%)}.band b{position:relative;font:800 clamp(40px,13vw,128px)/1 PO,serif;text-shadow:0 4px 0 #2c0612;white-space:nowrap}.band span{position:relative;font:700 clamp(18px,5vw,22px)/1.2 PO,serif}
+</style>
+<main>
+  <div class="tools"><input id="find" type="search" placeholder="Find a servant, location or NP" aria-label="Find an effect" autocomplete="off"><button class="go" id="add">Add an Effect</button><button id="copy">Copy My Changes</button></div>
+  <div class="chips" id="chips" role="group" aria-label="Show"></div>
+  <div class="grid" id="grid"></div>
+</main>
+</div>
+<script>const D = { effects: [] }, flipsFirst = v => 'You flip first.';</script>
+<script src="fx.js"></script>
+<script>
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), KEY = 'fgo-effects';
+const MOVES = { aura: 'Glows around the card', shoot: 'Flies to the targets', pull: 'Pulled from the targets', slash: 'Slashes the targets', drop: 'Falls from above', beam: 'Beam of light', hand: 'Goes to your hand or Mana', quake: 'Glows and shakes the board' };
+// whose cards an effect reaches in the preview
+const FRIENDS = new Set('leonidas jeanne mozart nero gawain tamamo merlin mash boudica tiamat romulus hundred kotarou avicebron semiramis iskandar takasugi ortlinde emiya gil nitocris yu noah redhare andersen waver irisviel gilles huyan transform gain move yamatai orleans traum'.split(' ')), FOES = new Set('morgan shuten salem fuyuki'.split(' '));
+let base = [], edits = {}, sel = null, group = 'All', db = null, assets = null, drawn = '';
+const own = id => edits[id] || {}, isNew = id => id.startsWith('new-'), color = (c, d) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : d;
+const all = () => [...base, ...Object.keys(edits).filter(k => isNew(k) && !edits[k].gone).sort((a, b) => (edits[a].t || 0) - (edits[b].t || 0)).map(id => ({ id, name: own(id).name || 'New effect', full: own(id).name || 'New effect', text: 'An effect you added. Say in the note which card or moment it’s for.', group: 'Mine', sym: 'star', color: '#ffd84a', move: 'aura' }))];
+const get = id => all().find(x => x.id === id);
+function look(x) { const e = own(x.id), pic = /^[\w-]+$/.test(e.pic || '') ? 'pic-' + e.pic : null; if (pic && !SYM[pic]) SYM[pic] = `<image href="/_blob/${e.pic}" width="64" height="64" preserveAspectRatio="xMidYMid meet"/>`; return { sym: pic || (Object.hasOwn(SYM, e.sym || '') ? e.sym : x.sym), color: color(e.color, x.color), move: Object.hasOwn(MOVES, e.move || '') ? e.move : x.move }; }
+const svg = s => `<svg viewBox="0 0 64 64" fill="currentColor">${SYM[s] || ''}</svg>`;
+function changed(id) { if (isNew(id)) return true; const x = base.find(b => b.id === id), e = own(id); return !!x && !!((e.note || '').trim() || e.pic || (e.sym && e.sym !== x.sym) || (e.color && e.color !== x.color) || (e.move && e.move !== x.move)); }
+
+// ---------- saving ----------
+const say = t => { $('save').textContent = t; }, wait = {}, queue = {}, busy = {}, touched = {};
+function save(id) { touched[id] = 1; try { localStorage.setItem(KEY, JSON.stringify(edits)); } catch {} if (!db) return; say('Saving'); queue[id] = 1; clearTimeout(wait[id]); wait[id] = setTimeout(() => flush(id), 450); }
+async function flush(id) {
+  if (busy[id]) return; busy[id] = 1; let ok = true;
+  while (queue[id]) { delete queue[id]; const d = JSON.parse(JSON.stringify(edits[id] || {})); try { const r = db.doc('effects/' + id); if (isNew(id) && d.gone) await r.delete(); else await r.set(d); } catch { ok = false; break; } }
+  busy[id] = 0; if (!ok) { say('Couldn’t save. Trying again.'); queue[id] = 1; wait[id] = setTimeout(() => flush(id), 4000); } else if (!Object.keys(queue).length) say('All changes saved');
+}
+const offline = () => say('Saving isn’t available here. Copy your changes and paste them to Claude.');
+async function connect() {
+  const t = setTimeout(offline, 10000); try { db = await window.claude.use('db'); } catch {} if (!db) { clearTimeout(t); return offline(); }
+  try { const s = await db.collection('effects').get(); clearTimeout(t); for (const d of s.docs) if (!touched[d.id]) edits[d.id] = { ...d.data() }; say('All changes saved'); const there = new Set(s.docs.map(d => d.id)); for (const id of Object.keys(edits)) if (touched[id] || (!there.has(id) && !edits[id].gone && changed(id))) save(id); draw(); pick(sel && get(sel) ? sel : base[0].id, false); } catch { clearTimeout(t); db = null; offline(); }
+}
+window.claude?.use?.('assets').then(a => { assets = a; }, () => {});
+
+// ---------- playing ----------
+let timer; const clear = () => { layer.replaceChildren(); clearTimeout(timer); slotOf(2).firstElementChild.style.visibility = ''; }, pause = ms => new Promise(r => setTimeout(r, ms));
+async function play() {
+  const x = get(sel); if (!x) return; clear();
+  if (calm.matches) { $('sub').textContent = 'Your device has motion turned off, so effects don’t play'; return; }
+  const src = mid(rectOf(1)), foe = mid(rectOf(2));
+  if (x.board) {
+    if (x.id === 'b-call') callOut('Excalibur', src, '#ffe05a');
+    if (x.id === 'b-num') { num(src, 3); num(foe, -2, 150); shake(2); }
+    if (x.id === 'b-break') { const e = slotOf(2); shatter(e.innerHTML, e.getBoundingClientRect(), '#ffb45c'); floor(); e.firstElementChild.style.visibility = 'hidden'; timer = setTimeout(() => { e.firstElementChild.style.visibility = ''; }, 900); }
+    if (x.id === 'b-flip') { slotOf(1).firstElementChild.animate([{ transform: 'perspective(500px) translateY(-26px) rotateY(90deg) scale(1.25)' }, { transform: 'perspective(500px) translateY(-20px) rotateY(0) scale(1.25)', offset: .6 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' }); ring(src, '#fff', 1.1, 400); }
+    if (x.id === 'b-turn') turnBanner({ turn: 3, last: 6, energy: 3, first: 1 }); if (x.id === 'b-final') turnBanner({ turn: 6, last: 6, energy: 6, first: 1 });
+    return;
+  }
+  const l = look(x), was = FX[x.id]; FX[x.id] = [l.sym, l.color, l.move];
+  const friend = FRIENDS.has(x.id), hit = ['shoot', 'pull', 'slash', 'beam'].includes(l.move), hot = l.move === 'hand' ? [] : friend ? [4] : hit || FOES.has(x.id) || l.move === 'drop' ? [2, 3] : x.stage ? [4] : [];
+  fxBefore({ fx: { id: x.id, ...(x.stage ? { stage: 0 } : { src: 1 }) }, hot, mine: true, call: x.np }); if (l.move === 'quake') { await pause(200); floor(); }
+  if (was) FX[x.id] = was; else delete FX[x.id];
+}
+
+// ---------- drawing ----------
+const groups = () => ['All', ...new Set(all().map(x => x.group)), 'Changed'];
+function tile(x) { const l = x.board ? null : look(x); return `<button class="fx" data-id="${esc(x.id)}" aria-pressed="${x.id === sel}">${l ? `<span class="s" style="color:${l.color}">${svg(l.sym)}</span>` : `<span class="words">${{ 'b-call': 'NP', 'b-num': '+3', 'b-break': '/', 'b-flip': 'Flip', 'b-turn': 'Turn', 'b-final': 'Final' }[x.id]}</span>`}<span>${esc(x.name)}<small>${l ? MOVES[l.move] : 'Board'}</small></span>${x.face ? `<img class="f" src="${esc(x.face)}" alt="" loading="lazy">` : ''}${changed(x.id) ? `<span class="tag">${isNew(x.id) ? 'New' : 'Changed'}</span>` : ''}</button>`; }
+function draw() {
+  const q = $('find').value.trim().toLowerCase(), g = groups(); if (!g.includes(group)) group = 'All';
+  $('chips').innerHTML = g.map(k => `<button data-g="${esc(k)}" aria-pressed="${k === group}">${esc(k)}${k === 'Changed' ? ` (${all().filter(x => changed(x.id)).length})` : ''}</button>`).join('');
+  const l = all().filter(x => (group === 'All' || (group === 'Changed' ? changed(x.id) : x.group === group)) && (!q || `${x.name} ${x.full} ${x.np || ''}`.toLowerCase().includes(q)));
+  $('grid').innerHTML = l.map(tile).join('') || `<p class="none">${group === 'Changed' ? 'Nothing changed yet.' : 'No effects match.'}</p>`;
+}
+function paint() { const x = get(sel), b = document.querySelector(`#grid [data-id="${CSS.escape(sel)}"]`); if (b) { const f = document.activeElement === b; b.outerHTML = tile(x); if (f) document.querySelector(`#grid [data-id="${CSS.escape(sel)}"]`).focus(); } const c = document.querySelector('#chips [data-g=Changed]'); if (c) c.textContent = `Changed (${all().filter(y => changed(y.id)).length})`; buttons(x); }
+function buttons(x) {
+  const l = x.board ? {} : look(x), e = own(x.id); document.querySelectorAll('#syms button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === l.sym));
+  $('reset').hidden = isNew(x.id); $('reset').disabled = !changed(x.id); $('del').hidden = !isNew(x.id); $('noPic').hidden = !e.pic; $('picText').textContent = e.pic ? 'Change My Picture' : 'Use My Own Picture';
+}
+function pick(id, go = true) {
+  const x = get(id); if (!x) return; sel = id; clear(); const l = x.board ? null : look(x), e = own(id);
+  $('title').textContent = x.full; $('sub').textContent = x.np || x.group; $('what').textContent = x.text || ''; $('place').textContent = x.stage ? x.name : 'Location'; $('msg').textContent = '';
+  $('actor').innerHTML = x.face ? `<img src="${esc(x.face)}" alt="">` : '<img src="img/merlin.webp" alt="">';
+  $('nameBox').hidden = !isNew(id); $('name').value = e.name || ''; $('note').value = e.note || ''; $('noteLab').textContent = isNew(id) ? 'What is it for, and how should it look?' : 'What should change?'; $('look').hidden = !!x.board; if (l) { $('move').value = l.move; $('color').value = l.color; }
+  document.querySelectorAll('#grid .fx').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id)); buttons(x); if (go) play();
+}
+const set = (o, go) => { const id = sel; edits[id] = { ...own(id), ...o }; for (const k of Object.keys(edits[id])) if (edits[id][k] === undefined) delete edits[id][k]; save(id); paint(); if (go) play(); };
+
+$('grid').onclick = e => { const b = e.target.closest('[data-id]'); if (b) pick(b.dataset.id); };
+$('chips').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { group = b.dataset.g; draw(); document.querySelector(`#chips [data-g="${CSS.escape(group)}"]`).focus(); } };
+$('syms').onclick = e => { const b = e.target.closest('[data-s]'); if (b) set({ sym: b.dataset.s, pic: undefined }, true); };
+$('find').oninput = draw; $('play').onclick = play; $('toEdit').onclick = () => { scrollTo(0, 0); $('note').focus({ preventScroll: true }); };
+$('move').onchange = e => set({ move: e.target.value }, true); $('color').oninput = e => set({ color: e.target.value }); $('color').onchange = () => play();
+$('note').oninput = e => set({ note: e.target.value }); $('name').oninput = e => { set({ name: e.target.value }); $('title').textContent = e.target.value || 'New effect'; };
+$('reset').onclick = () => { edits[sel] = {}; save(sel); paint(); pick(sel); };
+$('noPic').onclick = () => set({ pic: undefined }, true);
+$('add').onclick = () => { const id = 'new-' + Math.random().toString(36).slice(2, 10); edits[id] = { name: '', sym: 'star', color: '#ffd84a', move: 'aura', t: Date.now() }; group = 'All'; $('find').value = ''; save(id); draw(); pick(id, false); scrollTo(0, 0); $('name').focus(); };
+let sure; $('del').onclick = e => { const b = e.target; if (sure !== sel) { sure = sel; b.textContent = 'Tap Again to Delete'; return; } sure = null; b.textContent = 'Delete This Effect'; const id = sel; edits[id] = { gone: 1 }; save(id); draw(); pick(base[0].id, false); };
+$('pic').onchange = async e => {
+  const f = e.target.files[0], id = sel; e.target.value = ''; if (!f) return; $('msg').textContent = '';
+  if (!assets) { $('msg').textContent = 'Pictures can’t be added in this view. Open the page on claude.ai and try again.'; return; }
+  $('picText').textContent = 'Uploading'; try { const r = await assets.upload(f); if (sel === id) set({ pic: r.id }, true); else { edits[id] = { ...own(id), pic: r.id }; save(id); draw(); } } catch (err) { $('msg').textContent = err && err.code === 'too_large' ? 'That picture is too big. Try a smaller one.' : (err && err.message) || 'The picture couldn’t be uploaded. Try again.'; if (sel === id) buttons(get(id)); }
+};
+$('copy').onclick = async e => { const l = all().filter(x => changed(x.id)).map(x => { const o = own(x.id); return [x.full, ...['sym', 'color', 'move'].filter(k => o[k] && o[k] !== x[k]).map(k => `${k}: ${o[k]}`), o.pic && 'own picture', o.note && `note: ${o.note}`].filter(Boolean).join(' | '); }).join('\n') || 'No changes yet.'; try { await navigator.clipboard.writeText(l); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'Couldn’t copy'; } setTimeout(() => { e.target.textContent = 'Copy My Changes'; }, 1800); };
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
+
+async function start(was) {
+  try { base = await (await fetch('effects.json')).json(); } catch { return say('The effects couldn’t load. Reload the page.'); }
+  try { edits = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+  $('move').innerHTML = Object.entries(MOVES).map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); $('syms').innerHTML = Object.keys(SYM).map(k => `<button data-s="${k}" aria-label="${k}" title="${k}" aria-pressed="false">${svg(k)}</button>`).join('');
+  if (was && was.group) group = was.group; draw(); pick(was && was.id && get(was.id) ? was.id : base[0].id, false); connect();
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ id: sel, group }));
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
+</script>
+</body>
+</html>
