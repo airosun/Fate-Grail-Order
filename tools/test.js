@@ -18,7 +18,7 @@ const ids = (g, s, i = 0) => g.stages[s].side[i].map(c => c.id), count = (g, id,
 t('pool', () => { eq(D.CARDS.length, 90); assert(D.DECKS.every(d => D.validDeck(d.cards) && D.validPlaces(d.places) && d.places.length === 3)); eq(new Set(D.DECKS.flatMap(d => d.cards)).size, 90); for (const s of new Set(D.CARDS.map(c => c.style))) eq(D.CARDS.filter(c => c.style === s).length, 10); });
 t('cards and locations never share an id', () => { for (const s of D.STAGES) assert(!D.byId[s.id], s.id); });
 t('every card has its own NP, FGO number and full traits', () => { eq(new Set(D.CARDS.map(c => c.np)).size, 90); eq(new Set(D.CARDS.map(c => c.no)).size, 90); for (const c of D.CARDS) { eq(c.traits.filter(x => ['Man', 'Earth', 'Sky', 'Star'].includes(x)).length, 1, c.id); assert(D.CLASSES[c.cls], c.id); assert(D.FACES[c.id], c.id); } });
-t('art: portraits for every servant, and summon variants', () => { const a = D.art().cards; for (const c of D.CARDS) assert(a[c.id].face && a[c.id].full, c.id); for (const c of [...D.FORMS, ...D.TOKENS]) if (a[c.id].summons) eq(a[c.id].summons.length, ['persona', 'dtw', 'soldier'].includes(c.id) ? 3 : c.id === 'valkyrie' ? 2 : 1, c.id); });
+t('art: portraits for every servant, and summon variants', () => { const a = D.art().cards; for (const c of D.CARDS) assert(a[c.id].face && a[c.id].full, c.id); for (const c of [...D.FORMS, ...D.TOKENS]) if (a[c.id].summons) eq(a[c.id].summons.length, ['persona', 'dtw', 'soldier'].includes(c.id) ? 3 : c.id === 'traumsoldier' ? 7 : c.id === 'valkyrie' ? 2 : 1, c.id); });
 t('every trait an NP or location names exists on a card', () => { const all = new Set(D.CARDS.flatMap(c => c.traits)); for (const x of ['King', 'Roman', 'Man', 'Round Table', 'Female', 'Arthur', 'Evil', 'Lawful', 'Divine']) assert(all.has(x), x); });
 t('mephisto, angra', () => { const g = b(); put(g, 0, 0, 'angra'); put(g, 0, 1, 'siegfried', 'bb', 'marie'); play(g, 0, ['mephisto', 0]); eq(ids(g, 0), ['mephisto']); eq(P(g, 'bb', 1), 5); eq(P(g, 'marie', 1), 1); eq(P(g, 'siegfried', 1), 9); });
 t('mephisto needs a sacrifice', () => { const g = b(); put(g, 0, 1, 'bb'); play(g, 0, ['mephisto', 0]); eq(P(g, 'bb', 1), 9); });
@@ -90,7 +90,7 @@ t('second set: ramp and move', () => {
 t('second set: locations', () => {
   const at = (id, c) => { const g = b([id, 'atlantis', 'atlantis']); put(g, 0, 0, c); return P(g, c); };
   eq([at('yamatai', 'karna'), at('yamatai', 'marie'), at('onigashima', 'marie'), at('onigashima', 'bb'), at('onigashima', 'golem')], [7, 2, 4, 9, 5]);
-  let g = b(['traum', 'atlantis', 'atlantis']); put(g, 0, 0, 'marie'); E.reveal(g, [[], []]); eq(ids(g, 0, 1), ['soldier']);
+  let g = b(['traum', 'atlantis', 'atlantis']); put(g, 0, 0, 'marie'); E.reveal(g, [[], []]); eq(ids(g, 0, 1), ['traumsoldier']); eq(D.art().cards.traumsoldier.summons.length, 7); eq(D.art().cards.soldier.summons.length, 3);
   g = b(['imaginary', 'atlantis', 'atlantis']); const [x, y] = put(g, 0, 0, 'bb', 'marie'); assert(E.canMove(g, x)); eq(does(g, 0, { uid: x.uid, s: 1, mv: 1 }), null); assert(!E.canMove(g, x)); eq(ids(g, 1), ['bb']);
   g = b(['vegas', 'atlantis', 'atlantis']); play(g, 0, ['marie', 0]); assert([5, 1].includes(P(g, 'marie')));
 });

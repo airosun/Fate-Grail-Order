@@ -124,7 +124,7 @@ const FORMS = [{ ...F('albion', 'melusine', 'Mélusine (Albion)', 10, 'Albion'),
 const T = (id, name, power, color, sym, extra) => ({ id, name, cls: null, stars: null, metal: 'gold', cost: null, power, color, sym, kw: null, np: null, text: '', traits: [], token: true, ...extra });
 const TOKENS = [
   T('persona', 'Persona', 1, '#77759a', 'mask', { file: 'hassan' }), T('horror', 'Sea Horror', 1, '#7d62a6', 'swirl', { short: 'Horror' }), T('ninja', 'Fuuma Ninja', 2, '#a05560', 'star', { short: 'Ninja' }), T('golem', 'Golem', 4, '#5c6f86', 'gear'),
-  T('dtw', 'Dragon Tooth Warrior', 3, '#4c4a5e', 'skull', { short: 'Warrior' }), T('soldier', 'Soldier', 2, '#5a7396', 'sword'), T('wyvern', 'Wyvern', 3, '#6f86a8', 'wing'), T('piglet', 'Piglet', 1, '#b0788c', 'heart'), T('valkyrie', 'Valkyrie', 2, '#c0705e', 'wing'),
+  T('dtw', 'Dragon Tooth Warrior', 3, '#4c4a5e', 'skull', { short: 'Warrior' }), T('soldier', 'Soldier', 2, '#5a7396', 'sword'), T('traumsoldier', 'Traum Soldier', 2, '#8a5a4c', 'sword', { short: 'Soldier' }), T('wyvern', 'Wyvern', 3, '#6f86a8', 'wing'), T('piglet', 'Piglet', 1, '#b0788c', 'heart'), T('valkyrie', 'Valkyrie', 2, '#c0705e', 'wing'),
 ];
 // What an opponent sees in place of a servant with a Hidden True Name.
 const HIDDEN = { id: 'hidden', name: 'Hidden Assassin', short: 'Hidden', cls: 'Assassin', stars: 2, metal: 'bronze', cost: null, power: 0, kw: null, np: null, traits: [], text: 'This servant’s True Name is hidden. Its Power isn’t counted in the total you see.', hidden: true };
@@ -158,7 +158,7 @@ const STAGES = [
   S('honnouji', 'Honnouji', 'place', 'End of turn: the weakest card on each side here is Burned (-1 Power).', '#d0662c', '#48161c'),
   S('kumano', 'Kumano Hot Springs', 'place', 'End of turn: weakened cards here are restored to their printed Power.', '#4f9a8c', '#1f3f4c'),
   S('csejte', 'Csejte Castle', 'place', 'Cards here with the Female trait have +1 Power.', '#b04a70', '#38183c'),
-  S('traum', 'Traum', 'place', 'End of turn: the player with less Power here adds a 2-Power Soldier here.', '#a85a3c', '#2c2030'),
+  S('traum', 'Traum', 'place', 'End of turn: the player with less Power here adds a 2-Power Traum Soldier here.', '#a85a3c', '#2c2030'),
   S('yamatai', 'Yamatai', 'place', 'Cards here with the Divine trait have +2 Power.', '#c08a4a', '#44283c'),
   S('onigashima', 'Lilim Harlot', 'place', 'Cards here that cost 1 or 2 have +2 Power.', '#a8486a', '#2c1838'),   // was Onigashima; the id stays so saved Parties keep working
   S('vegas', 'Las Vegas', 'place', 'When you play a card here, it gets +3 or -1 Power at random.', '#c8953a', '#3a1c48'),

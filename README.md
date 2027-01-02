@@ -134,7 +134,7 @@ Name each file as listed below, as png, jpg or webp. Capitals, spaces, accents a
 | 452 | Nemo/Noah | NemoNoah |
 | 453 | Kawakami Gensai | Kawakami Gensai |
 
-These also have art slots, and use a drawn symbol or the original servant's art until then: Melusine Albion, Persona, Sea Horror, Fuuma Ninja, Golem, Dragon Tooth Warrior, Soldier, Wyvern, Piglet, Valkyrie.
+These also have art slots, and use a drawn symbol or the original servant's art until then: Melusine Albion, Persona, Sea Horror, Fuuma Ninja, Golem, Dragon Tooth Warrior, Soldier, Traum Soldier, Wyvern, Piglet, Valkyrie.
 
 | Location | File name | Now showing |
 | --- | --- | --- |
