@@ -25,13 +25,13 @@ let faces = null;
 function homeFaces() { if (faces) return faces; const pool = D.cards.filter(c => D.art[c.id].full); faces = []; while (faces.length < 3) faces.push(pool.splice(Math.random() * pool.length | 0, 1)[0].id); return faces; }
 function tileArt(id) { const { b, d } = D.frames[id], v = (k, f) => `--${k}p:${f[0]}% ${f[1]}%;--${k}z:${f[2] / 100};`; return `<i class="tileArt" aria-hidden="true"><img src="${enc(D.art[id].full)}" alt="" draggable="false" style="${v('b', b)}${v('d', d)}"></i>`; }
 // framing from the studio: cover = the picture always fills its frame, spriteCSS = a cut-out placed by its middle
-const cover = ([x, y, z]) => `object-position:${x}% ${y}%;transform-origin:${x}% ${y}%;transform:scale(${z / 100})`, spriteCSS = ([x, y, z]) => `left:${x}%;top:${y}%;width:${z}cqmin;height:${z}cqmin`;
+const cover = ([x, y, z]) => `object-position:${x}% ${y}%;transform-origin:${x}% ${y}%;transform:scale(${z / 100})`, spriteCSS = ([x, y, z], full) => `left:${full ? x + '%' : `calc(50% + ${x - 50}cqmin)`};top:${full ? y + '%' : `calc(50% + ${(y - 50) * 1.13}cqmin)`};width:${z}cqmin;height:${z}cqmin`;   // small cards measure from the middle, so a wide card on a computer shows the same spot as a tall one on a phone
 const spriteFrame = src => D.frames['sum-' + src.replace(/^.*\//, '').replace(/\.\w+$/, '').toLowerCase().replace(/[^a-z0-9]/g, '')];
 // Small cards use the servant's face portrait; the full card uses the full art. Until a portrait is uploaded, the small card zooms in on the face in the full art.
 function picture(id, full, lazy, u) {
   const a = D.art[id] || {}, d = card[id], l = lazy ? 'loading="lazy"' : '', img = (src, cls, css = '') => `<span class="art ${cls}"><img src="${enc(src)}" alt="" draggable="false" ${l} style="${css}"></span>`;
   if (d.hidden) return `<span class="art"><img class="cc" src="${classCard(d.metal + ' ' + d.cls)}" alt="" draggable="false"></span>`;
-  if (a.summons) { const src = a.summons[variant(u, a.summons.length)]; return img(src, 'sprite', spriteCSS(spriteFrame(src)[full ? 'f' : 's'])); }   // summons are cut-out figures, shown whole
+  if (a.summons) { const src = a.summons[variant(u, a.summons.length)]; return img(src, 'sprite', spriteCSS(spriteFrame(src)[full ? 'f' : 's'], full)); }   // summons are cut-out figures, shown whole
   if (full) { if (a.full) return img(a.full, 'whole', D.frames[id] ? cover(D.frames[id].f) : ''); if (a.face) return img(a.face, 'whole'); }
   else { if (a.face) return img(a.face, 'portrait', D.frames[id] ? cover(D.frames[id].s) : ''); if (a.full) {   // put the face [x, y] near the middle of the window
     const [fx, fy, z] = D.faces[id] || [50, 22, 230], k = z / 118, w = 1 / k, h = .752 / k, at = (f, n, mid) => Math.max(0, Math.min(100, (f / 100 - mid * n) / (1 - n) * 100)), x = at(fx, w, .5), y = at(fy, h, .5), oy = (fy / 100 - .376) / .248;
