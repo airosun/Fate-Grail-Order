@@ -6,7 +6,7 @@ const RULES = { places: 3, deckSize: 12, openingHand: 3, handLimit: 7, slots: 4,
 // The rank shown for a card's current Power. min = lowest Power for that rank.
 const RANKS = [{ id: 'ex', name: 'EX', min: 10 }, { id: 'a', name: 'A', min: 8 }, { id: 'b', name: 'B', min: 6 }, { id: 'c', name: 'C', min: 4 }, { id: 'd', name: 'D', min: 2 }, { id: 'e', name: 'E', min: -99 }];
 // Card colour for each class. Icons are in public/img/classes, class cards in public/img/classcards.
-const CLASSES = { Saber: '#2d5aa0', Archer: '#a33a2c', Lancer: '#2f7350', Rider: '#7a4a9c', Caster: '#3f5f9a', Assassin: '#4b4a5e', Berserker: '#8c2f3a', Ruler: '#94701f', Avenger: '#5a2430', 'Moon Cancer': '#8a4672', 'Alter Ego': '#6c3f92', Shielder: '#6a4a78' };
+const CLASSES = { Saber: '#2d5aa0', Archer: '#a33a2c', Lancer: '#2f7350', Rider: '#7a4a9c', Caster: '#3f5f9a', Assassin: '#4b4a5e', Berserker: '#8c2f3a', Ruler: '#94701f', Avenger: '#5a2430', 'Moon Cancer': '#8a4672', 'Alter Ego': '#6c3f92', Shielder: '#6a4a78', Foreigner: '#3c4a8c' };
 const EXTRA = ['Ruler', 'Avenger', 'Moon Cancer', 'Alter Ego', 'Foreigner', 'Pretender', 'Shielder', 'Beast'];
 const metal = stars => stars >= 4 ? 'gold' : stars === 3 ? 'silver' : stars ? 'bronze' : 'black';
 
@@ -44,7 +44,7 @@ const CARDS = [
   C('hundred', 110, 'Hassan of the Hundred Personas', 'Assassin', 3, 'Swarm', 2, 2, 'reveal', 'Zabaniya: Delusional Illusion', 'On Reveal: add a 1-Power Persona to each other location.', 'Man, Lawful, Evil, Female', { short: 'Hundred' }),
   C('gilles', 32, 'Gilles de Rais', 'Caster', 3, 'Swarm', 2, 1, 'end', 'Prelati’s Spellbook', 'End of Turn: add a 1-Power Sea Horror here if there’s room.', 'Man, Chaotic, Evil, Male', { short: 'Gilles' }),
   C('kotarou', 117, 'Fuuma Kotarou', 'Assassin', 3, 'Swarm', 3, 3, 'reveal', 'Immortal Chaos Brigade', 'On Reveal: add two 2-Power Fuuma Ninja here.', 'Man, Chaotic, Evil, Male', { short: 'Kotarou' }),
-  C('avicebron', 203, 'Avicebron', 'Caster', 3, 'Swarm', 4, 3, 'reveal', 'Golem Keter Malkuth', 'On Reveal: add a 4-Power Golem to another location.', 'Man, Lawful, Balanced, Male'),
+  C('avicebron', 203, 'Avicebron', 'Caster', 3, 'Swarm', 4, 2, 'reveal', 'Golem Keter Malkuth', 'On Reveal: add a 4-Power Golem to another location.', 'Man, Lawful, Balanced, Male'),
   C('semiramis', 199, 'Semiramis', 'Assassin', 5, 'Swarm', 5, 4, 'reveal', 'Hanging Gardens of Babylon', 'On Reveal: add a 3-Power Dragon Tooth Warrior to each other location.', 'Earth, Lawful, Evil, Female, Divine, King'),
   C('iskandar', 108, 'Iskandar', 'Rider', 5, 'Swarm', 6, 6, 'reveal', 'Ionioi Hetairoi', 'On Reveal: fill your side here with 2-Power Soldiers, then your Familiars in play get +1 Power.', 'Man, Neutral, Good, Male, Divine, King, Riding, Greek Mythology Male, Brynhildr’s Beloved'),
 
@@ -95,6 +95,26 @@ const CARDS = [
   C('protea', 238, 'Kingprotea', 'Alter Ego', 5, 'Ramp', 4, 3, 'end', 'Airāvata, King Sized', 'End of Turn: this gets +2 Power.', 'Earth, Lawful, Good, Female, Divine, Giant, Mechanical'),
   C('kintoki', 115, 'Sakata Kintoki (Rider)', 'Rider', 4, 'Move', 4, 5, 'move', 'Golden Drive, Good Night', 'Move: you can move this once each turn. When it moves, the strongest enemy card where it lands gets -2 Power.', 'Earth, Lawful, Good, Male, Divine, Genji, Riding, Brynhildr’s Beloved', { short: 'Kintoki' }),
   C('xuanzang', 113, 'Xuanzang Sanzang', 'Caster', 5, 'Move', 4, 5, 'reveal', 'Five Elements Mountain Buddha Palm', 'On Reveal: push the strongest enemy card here to another location with room.', 'Man, Lawful, Good, Female, Divine', { short: 'Xuanzang' }),
+
+  // ---------- third set ----------
+  C('yu', 230, 'Yu Mei-ren', 'Assassin', 4, 'Destroy', 2, 3, 'destroyed', 'Eternal Lament', 'When Destroyed: come back at another location with room, with +1 Power.', 'Earth, Lawful, Evil, Female, Demonic'),
+  C('barghest', 310, 'Barghest', 'Saber', 4, 'Destroy', 4, 6, 'ongoing', 'Black Dog Galatine', 'Ongoing: whenever one of your cards is destroyed, this gets +2 Power.', 'Earth, Chaotic, Good, Female, Fae, Wild Beast, Brynhildr’s Beloved'),
+  C('sugitani', 395, 'Sugitani Zenjubou', 'Archer', 3, 'Discard', 3, 4, 'reveal', 'Two Shots Fired', 'On Reveal: discard up to two random cards. The strongest enemy card here gets -2 Power for each.', 'Man, Neutral, Balanced', { short: 'Sugitani' }),
+  C('nitoalter', 370, 'Nitocris (Alter)', 'Avenger', 5, 'Discard', 5, 6, 'ongoing', 'Neferu Swen Anubis', 'Ongoing: +1 Power for each of your servants that was discarded or destroyed and hasn’t come back.', 'Sky, Chaotic, Evil, Female, Divine, King', { short: 'Nitocris Alter' }),
+  C('romulus', 22, 'Romulus', 'Lancer', 3, 'Ongoing', 4, 4, 'ongoing', 'Magna Voluisse Magnum', 'Ongoing: your other cards in play that cost 1 or 2 have +1 Power.', 'Star, Chaotic, Balanced, Male, King, Roman'),
+  C('lancer', 119, 'Artoria Pendragon (Lancer)', 'Lancer', 5, 'Ongoing', 5, 5, 'ongoing', 'Rhongomyniad', 'Ongoing: +2 Power for each enemy card here.', 'Sky, Lawful, Good, Female, Arthur, Artoria-face, Dragon, King, Riding, Round Table', { short: 'Artoria Lancer' }),
+  C('chiron', 207, 'Chiron', 'Archer', 4, 'On Reveal', 3, 3, 'reveal', 'Antares Snipe', 'On Reveal: cards in your hand get +1 Power.', 'Sky, Lawful, Good, Male, Divine, Greek Mythology Male'),
+  C('davinci', 320, 'Leonardo da Vinci (Ruler)', 'Ruler', 4, 'On Reveal', 3, 2, 'reveal', 'Dinosaur Summer Goodbye', 'On Reveal: draw 2 cards.', 'Man, Lawful, Summer, Female, Child, Riding', { short: 'Da Vinci' }),
+  C('ortlinde', 361, 'Ortlinde', 'Assassin', 4, 'Swarm', 4, 2, 'reveal', 'Fylgja Valkyrie', 'On Reveal: add a 2-Power Valkyrie to each location with room.', 'Sky, Lawful, Summer, Female, Divine'),
+  C('huyan', 365, 'Huyan Zhuo', 'Assassin', 5, 'Swarm', 3, 2, 'ongoing', 'Empusa Chain Tempest', 'Ongoing: +1 Power for each of your Familiars in play.', 'Man, Chaotic, Evil, Female, Demonic, Riding, Wild Beast, Brynhildr’s Beloved'),
+  C('diarmuid', 71, 'Diarmuid Ua Duibhne', 'Lancer', 3, 'Weaken', 3, 3, 'reveal', 'Gáe Dearg & Gáe Buidhe', 'On Reveal: the strongest and weakest enemy cards here Bleed (-2 Power).', 'Earth, Lawful, Balanced, Male, Brynhildr’s Beloved', { short: 'Diarmuid' }),
+  C('kagekiyo', 303, 'Taira-no-Kagekiyo', 'Avenger', 5, 'Weaken', 4, 4, 'ongoing', 'Fleeting World, Fleeting Might', 'Ongoing: enemy cards at every location that are already weakened are Cursed (-1 Power).', 'Earth, Chaotic, Evil, Female, Genji, Brynhildr’s Beloved', { short: 'Kagekiyo' }),
+  C('caren', 305, 'Amor (Caren)', 'Ruler', 5, 'Control', 2, 2, 'reveal', 'The Greatest Hits: “Calling Agape”', 'On Reveal: a random card in your opponent’s hand costs 1 more.', 'Sky, Lawful, Good, Female, Divine, Roman', { short: 'Caren' }),
+  C('gensai', 453, 'Kawakami Gensai', 'Assassin', 5, 'Control', 4, 4, 'reveal', 'Sword-Unsheathing - Might of Heaven', 'On Reveal: destroy the strongest enemy card here that’s already weakened.', 'Man, Chaotic, Evil, Female', { short: 'Gensai' }),
+  C('kukulkan', 373, 'Kukulkan', 'Foreigner', 5, 'Ramp', 3, 2, 'reveal', 'Kinich Ahau Impact', 'On Reveal: +1 Mana every turn for the rest of the match.', 'Star, Lawful, Good, Female'),
+  C('xiangyu', 226, 'Xiang Yu', 'Berserker', 5, 'Ramp', 5, 11, 'ongoing', 'Mountainous Strength, Conquering Might', 'Ongoing: you can’t play more cards here.', 'Man, Lawful, Balanced, Male, Giant, Mechanical'),
+  C('redhare', 231, 'Red Hare', 'Rider', 3, 'Move', 3, 2, 'move', 'Imitation God Force', 'Move: you can move this once each turn. When it moves, your other cards where it lands get +1 Power.', 'Earth, Neutral, Balanced, Male, Riding, Wild Beast, Brynhildr’s Beloved'),
+  C('noah', 452, 'Nemo/Noah', 'Rider', 5, 'Move', 5, 6, 'reveal', 'Noah’s Ark', 'On Reveal: move your weakest card from each other location to here and give each +2 Power.', 'Star, Lawful, Good, Male, Divine, Riding, Brynhildr’s Beloved', { short: 'Noah' }),
 ];
 
 // Transformed versions keep their class and traits and don't count as Familiars.
@@ -104,7 +124,7 @@ const FORMS = [{ ...F('albion', 'melusine', 'Mélusine (Albion)', 10, 'Albion'),
 const T = (id, name, power, color, sym, extra) => ({ id, name, cls: null, stars: null, metal: 'gold', cost: null, power, color, sym, kw: null, np: null, text: '', traits: [], token: true, ...extra });
 const TOKENS = [
   T('persona', 'Persona', 1, '#77759a', 'mask', { file: 'hassan' }), T('horror', 'Sea Horror', 1, '#7d62a6', 'swirl', { short: 'Horror' }), T('ninja', 'Fuuma Ninja', 2, '#a05560', 'star', { short: 'Ninja' }), T('golem', 'Golem', 4, '#5c6f86', 'gear'),
-  T('dtw', 'Dragon Tooth Warrior', 3, '#4c4a5e', 'skull', { short: 'Warrior' }), T('soldier', 'Soldier', 2, '#5a7396', 'sword'), T('wyvern', 'Wyvern', 3, '#6f86a8', 'wing'), T('piglet', 'Piglet', 1, '#b0788c', 'heart'),
+  T('dtw', 'Dragon Tooth Warrior', 3, '#4c4a5e', 'skull', { short: 'Warrior' }), T('soldier', 'Soldier', 2, '#5a7396', 'sword'), T('wyvern', 'Wyvern', 3, '#6f86a8', 'wing'), T('piglet', 'Piglet', 1, '#b0788c', 'heart'), T('valkyrie', 'Valkyrie', 2, '#c0705e', 'wing'),
 ];
 // What an opponent sees in place of a servant with a Hidden True Name.
 const HIDDEN = { id: 'hidden', name: 'Hidden Assassin', short: 'Hidden', cls: 'Assassin', stars: 2, metal: 'bronze', cost: null, power: 0, kw: null, np: null, traits: [], text: 'This servant’s True Name is hidden. Its Power isn’t counted in the total you see.', hidden: true };
@@ -164,6 +184,11 @@ const DECKS = [
   { id: 'blades', name: 'Countless Blades', style: 'Discard and Ramp', plan: 'Discard the EMIYAs so they come back stronger, and use Muramasa to play your biggest card early.', face: 'kiritsugu', places: ['yuga', 'america', 'onigashima'], cards: ['billy', 'teach', 'nursery', 'marie', 'emiya', 'ibaraki', 'muramasa', 'jalter', 'kiritsugu', 'karna', 'gil', 'qin'] },
   { id: 'mother', name: 'Sea of Life', style: 'Swarm and Ongoing', plan: 'Flood the board with Familiars, then raise them all with Tiamat, Boudica and Iskandar.', face: 'tiamat', places: ['babylonia', 'traum', 'luluhawa'], cards: ['leonidas', 'hundred', 'gilles', 'kotarou', 'boudica', 'mash', 'avicebron', 'tiamat', 'semiramis', 'takasugi', 'circe', 'iskandar'] },
   { id: 'journey', name: 'Journey to the West', style: 'Move and Control', plan: 'Ride all over the board, shove your opponent’s best cards out of place, and keep Kingprotea growing.', face: 'xuanzang', places: ['imaginary', 'shinjuku', 'yamatai'], cards: ['ushi', 'locusta', 'astolfo', 'atalanta', 'achilles', 'kintoki', 'xuanzang', 'baobhan', 'protea', 'circe', 'drake', 'melusine'] },
+  { id: 'lament', name: 'Eternal Lament', style: 'Destroy and Discard', plan: 'Yu Mei-ren never stays dead. Keep destroying your own cards to feed Barghest and Nitocris Alter.', face: 'yu', places: ['mictlan', 'ogawa', 'vegas'], cards: ['angra', 'yu', 'mephisto', 'lancelot', 'spartacus', 'fran', 'sugitani', 'barghest', 'lubu', 'heracles', 'nitoalter', 'mordred'] },
+  { id: 'school', name: 'Chiron’s Lessons', style: 'On Reveal and Ramp', plan: 'Train the cards in your hand, draw more with Da Vinci, and use Kukulkan’s Mana to play them all.', face: 'chiron', places: ['okeanos', 'america', 'solomon'], cards: ['mozart', 'marie', 'caren', 'andersen', 'chiron', 'davinci', 'kukulkan', 'muramasa', 'waver', 'merlin', 'lancer', 'qin'] },
+  { id: 'valkyrie', name: 'Daughters of Odin', style: 'Swarm', plan: 'Call Familiars everywhere, chain them to Huyan Zhuo, and lift the whole army at the end.', face: 'ortlinde', places: ['babylonia', 'traum', 'luluhawa'], cards: ['leonidas', 'hundred', 'gilles', 'marie', 'kotarou', 'huyan', 'boudica', 'ortlinde', 'romulus', 'tiamat', 'takasugi', 'iskandar'] },
+  { id: 'grudge', name: 'Heike’s Grudge', style: 'Weaken and Control', plan: 'Wound every enemy card, let Kagekiyo make it worse, and have Gensai finish off the biggest one.', face: 'kagekiyo', places: ['ogawa', 'london', 'fuyuki'], cards: ['locusta', 'robin', 'caren', 'diarmuid', 'jack', 'medusa', 'kagekiyo', 'gensai', 'baobhan', 'lancer', 'shuten', 'mordred'] },
+  { id: 'ark', name: 'Noah’s Ark', style: 'Move and Ramp', plan: 'Ride ahead with Red Hare and Kintoki, hold one location with Xiang Yu, and gather everyone else onto the Ark.', face: 'noah', places: ['imaginary', 'shinjuku', 'america'], cards: ['ushi', 'astolfo', 'atalanta', 'redhare', 'kukulkan', 'achilles', 'kintoki', 'xuanzang', 'noah', 'melusine', 'xiangyu', 'bb'] },
 ];
 
 // ---------- art ----------

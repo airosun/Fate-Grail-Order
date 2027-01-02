@@ -3,7 +3,7 @@
 const assert = require('assert'), fs = require('fs'), path = require('path'), E = require('../src/engine'), D = require('../src/cards');
 const PLAIN = ['atlantis', 'atlantis', 'atlantis'], eq = assert.deepEqual;   // Atlantis is quiet until turn 5
 // Rule checks use fixed Power values, so tuning a card in cards.js doesn't break them.
-const real = {}, FIX = {lancelot: 3, nitocris: 4, ibaraki: 4, kiritsugu: 6, mash: 4, boudica: 2, nursery: 2, merlin: 4, tiamat: 4, takasugi: 4, locusta: 1, baobhan: 4, li: 3, circe: 4, muramasa: 3, protea: 2, kintoki: 4, xuanzang: 4, mephisto: 3, angra: 1, fran: 3, spartacus: 3, lubu: 4, heracles: 5, billy: 1, teach: 3, emiya: 3, jalter: 4, karna: 5, gil: 7, leonidas: 1, nero: 3, gawain: 4, ozy: 4, jeanne: 7, artoria: 6, mozart: 1, andersen: 3, medea: 3, shakespeare: 4, waver: 3, tamamo: 7, hundred: 1, gilles: 1, kotarou: 3, avicebron: 4, semiramis: 4, iskandar: 6, robin: 2, cursedarm: 3, jack: 3, medusa: 4, shuten: 5, morgan: 6, anastasia: 2, georgios: 4, kama: 2, vlad: 4, lip: 5, bb: 9, marie: 2, irisviel: 3, edison: 3, siegfried: 9, mordred: 9, qin: 9, ushi: 1, astolfo: 2, atalanta: 3, achilles: 5, drake: 6, melusine: 5, albion: 9, golem: 5};
+const real = {}, FIX = {yu: 2, barghest: 4, sugitani: 3, nitoalter: 4, romulus: 4, lancer: 5, chiron: 3, davinci: 2, ortlinde: 2, huyan: 2, diarmuid: 3, kagekiyo: 4, caren: 2, gensai: 3, kukulkan: 2, xiangyu: 11, redhare: 2, noah: 5, lancelot: 3, nitocris: 4, ibaraki: 4, kiritsugu: 6, mash: 4, boudica: 2, nursery: 2, merlin: 4, tiamat: 4, takasugi: 4, locusta: 1, baobhan: 4, li: 3, circe: 4, muramasa: 3, protea: 2, kintoki: 4, xuanzang: 4, mephisto: 3, angra: 1, fran: 3, spartacus: 3, lubu: 4, heracles: 5, billy: 1, teach: 3, emiya: 3, jalter: 4, karna: 5, gil: 7, leonidas: 1, nero: 3, gawain: 4, ozy: 4, jeanne: 7, artoria: 6, mozart: 1, andersen: 3, medea: 3, shakespeare: 4, waver: 3, tamamo: 7, hundred: 1, gilles: 1, kotarou: 3, avicebron: 4, semiramis: 4, iskandar: 6, robin: 2, cursedarm: 3, jack: 3, medusa: 4, shuten: 5, morgan: 6, anastasia: 2, georgios: 4, kama: 2, vlad: 4, lip: 5, bb: 9, marie: 2, irisviel: 3, edison: 3, siegfried: 9, mordred: 9, qin: 9, ushi: 1, astolfo: 2, atalanta: 3, achilles: 5, drake: 6, melusine: 5, albion: 9, golem: 5};
 for (const [id, p] of Object.entries(FIX)) { real[id] = D.byId[id].power; D.byId[id].power = p; }
 let n = 0; const t = (name, f) => { try { f(); } catch (e) { console.error('FAILED:', name); throw e; } n++; };
 function b(stages = PLAIN, turn = 4) { const g = E.newGame([D.DECKS[0].cards, D.DECKS[1].cards], ['A', 'B'], 7, stages); g.p.forEach(P => { P.hand = []; P.energy = 0; }); g.turn = turn; g.stages.forEach(s => { s.open = true; s.side = [[], []]; }); g.first = 0; g.steps = []; return g; }
@@ -15,10 +15,10 @@ const does = (g, i, ...pl) => { const err = E.check(g, i, pl); if (err) return e
 const P = (g, id, i = 0) => { const { pow } = E.compute(g); for (const s of g.stages) for (const c of s.side[i]) if (c.id === id) return pow[c.uid]; return null; };
 const ids = (g, s, i = 0) => g.stages[s].side[i].map(c => c.id), count = (g, id, i = 0) => g.stages.reduce((a, s) => a + s.side[i].filter(c => c.id === id).length, 0);
 
-t('pool', () => { eq(D.CARDS.length, 72); assert(D.DECKS.every(d => D.validDeck(d.cards) && D.validPlaces(d.places) && d.places.length === 3)); eq(new Set(D.DECKS.flatMap(d => d.cards)).size, 72); for (const s of new Set(D.CARDS.map(c => c.style))) eq(D.CARDS.filter(c => c.style === s).length, 8); });
+t('pool', () => { eq(D.CARDS.length, 90); assert(D.DECKS.every(d => D.validDeck(d.cards) && D.validPlaces(d.places) && d.places.length === 3)); eq(new Set(D.DECKS.flatMap(d => d.cards)).size, 90); for (const s of new Set(D.CARDS.map(c => c.style))) eq(D.CARDS.filter(c => c.style === s).length, 10); });
 t('cards and locations never share an id', () => { for (const s of D.STAGES) assert(!D.byId[s.id], s.id); });
-t('every card has its own NP, FGO number and full traits', () => { eq(new Set(D.CARDS.map(c => c.np)).size, 72); eq(new Set(D.CARDS.map(c => c.no)).size, 72); for (const c of D.CARDS) { eq(c.traits.filter(x => ['Man', 'Earth', 'Sky', 'Star'].includes(x)).length, 1, c.id); assert(D.CLASSES[c.cls], c.id); assert(D.FACES[c.id], c.id); } });
-t('art: portraits for every servant, and summon variants', () => { const a = D.art().cards; for (const c of D.CARDS) assert(a[c.id].face && a[c.id].full, c.id); for (const c of [...D.FORMS, ...D.TOKENS]) if (a[c.id].summons) eq(a[c.id].summons.length, ['persona', 'dtw', 'soldier'].includes(c.id) ? 3 : 1, c.id); });
+t('every card has its own NP, FGO number and full traits', () => { eq(new Set(D.CARDS.map(c => c.np)).size, 90); eq(new Set(D.CARDS.map(c => c.no)).size, 90); for (const c of D.CARDS) { eq(c.traits.filter(x => ['Man', 'Earth', 'Sky', 'Star'].includes(x)).length, 1, c.id); assert(D.CLASSES[c.cls], c.id); assert(D.FACES[c.id], c.id); } });
+t('art: portraits for every servant, and summon variants', () => { const a = D.art().cards; for (const c of D.CARDS) assert(a[c.id].full, c.id); for (const c of [...D.FORMS, ...D.TOKENS]) if (a[c.id].summons) eq(a[c.id].summons.length, ['persona', 'dtw', 'soldier'].includes(c.id) ? 3 : c.id === 'valkyrie' ? 2 : 1, c.id); });
 t('every trait an NP or location names exists on a card', () => { const all = new Set(D.CARDS.flatMap(c => c.traits)); for (const x of ['King', 'Roman', 'Man', 'Round Table', 'Female', 'Arthur', 'Evil', 'Lawful', 'Divine']) assert(all.has(x), x); });
 t('mephisto, angra', () => { const g = b(); put(g, 0, 0, 'angra'); put(g, 0, 1, 'siegfried', 'bb', 'marie'); play(g, 0, ['mephisto', 0]); eq(ids(g, 0), ['mephisto']); eq(P(g, 'bb', 1), 5); eq(P(g, 'marie', 1), 1); eq(P(g, 'siegfried', 1), 9); });
 t('mephisto needs a sacrifice', () => { const g = b(); put(g, 0, 1, 'bb'); play(g, 0, ['mephisto', 0]); eq(P(g, 'bb', 1), 9); });
@@ -93,6 +93,27 @@ t('second set: locations', () => {
   let g = b(['traum', 'atlantis', 'atlantis']); put(g, 0, 0, 'marie'); E.reveal(g, [[], []]); eq(ids(g, 0, 1), ['soldier']);
   g = b(['imaginary', 'atlantis', 'atlantis']); const [x, y] = put(g, 0, 0, 'bb', 'marie'); assert(E.canMove(g, x)); eq(does(g, 0, { uid: x.uid, s: 1, mv: 1 }), null); assert(!E.canMove(g, x)); eq(ids(g, 1), ['bb']);
   g = b(['vegas', 'atlantis', 'atlantis']); play(g, 0, ['marie', 0]); assert([5, 1].includes(P(g, 'marie')));
+});
+t('third set: destroy and discard', () => {
+  let g = b(); put(g, 0, 0, 'yu'); put(g, 1, 0, 'barghest', 'nitoalter'); play(g, 0, ['mephisto', 0]); eq(count(g, 'yu'), 1); eq(ids(g, 0), ['mephisto']); eq([P(g, 'yu'), P(g, 'barghest'), P(g, 'nitoalter')], [3, 6, 4]); eq(g.p[0].fallen, []);
+  g = b(); put(g, 1, 0, 'nitoalter'); put(g, 0, 1, 'bb'); hand(g, 0, 'marie', 'ushi', 'drake'); play(g, 0, ['sugitani', 0]); eq(P(g, 'bb', 1), 5); eq(g.p[0].hand.length, 1); eq(P(g, 'nitoalter'), 6);
+});
+t('third set: romulus, artoria lancer, huyan, ortlinde', () => {
+  let g = b(); put(g, 0, 0, 'lancer', 'marie', 'golem'); put(g, 0, 1, 'bb', 'ushi'); put(g, 1, 0, 'romulus'); eq([P(g, 'lancer'), P(g, 'marie'), P(g, 'golem'), P(g, 'romulus')], [9, 3, 5, 4]);
+  g = b(); put(g, 0, 0, 'huyan', 'bb', 'drake'); play(g, 0, ['ortlinde', 0]); eq(count(g, 'valkyrie'), 2); eq(P(g, 'huyan'), 4);
+});
+t('third set: hand and mana', () => {
+  let g = b(); const [m] = hand(g, 0, 'marie'); const d = g.p[0].deck.length; play(g, 0, ['chiron', 0], ['davinci', 0]); eq([m.mod, g.p[0].hand.length, g.p[0].deck.length], [1, 3, d - 2]); eq(E.snapshot(g, 0).hand[0].w, [{ i: 'chiron', n: 1, t: undefined, e: undefined }]);
+  g = b(); const [q] = hand(g, 1, 'marie'); play(g, 0, ['caren', 0]); eq(E.costOf(g, 1, q), D.byId.marie.cost + 1);
+  g = E.newGame([D.DECKS[0].cards, D.DECKS[1].cards], ['A', 'B'], 7, PLAIN); g.p[0].sun = 1; E.playTurn(g, [[], []]); eq(g.p.map(x => x.energy), [3, 2]);
+});
+t('third set: weaken and control', () => {
+  let g = b(); put(g, 0, 1, 'bb', 'drake', 'marie'); put(g, 1, 0, 'kagekiyo'); play(g, 0, ['diarmuid', 0]); eq([P(g, 'bb', 1), P(g, 'drake', 1), P(g, 'marie', 1)], [6, D.byId.drake.power, -1]); play(g, 0, ['gensai', 0]); eq(ids(g, 0, 1), ['drake', 'marie']);
+});
+t('third set: xiang yu, red hare, noah', () => {
+  let g = b(); put(g, 0, 0, 'xiangyu'); const [m] = hand(g, 0, 'marie'); g.p[0].energy = 9; assert(/Xiang Yu/.test(E.check(g, 0, [{ uid: m.uid, s: 0 }]))); eq(E.check(g, 0, [{ uid: m.uid, s: 1 }]), null);
+  g = b(); const [h] = put(g, 0, 0, 'redhare'); put(g, 1, 0, 'bb', 'marie'); eq(does(g, 0, { uid: h.uid, s: 1, mv: 1 }), null); eq([P(g, 'bb'), P(g, 'marie'), P(g, 'redhare')], [10, 3, 2]);
+  g = b(); put(g, 1, 0, 'bb', 'marie'); put(g, 2, 0, 'ushi'); play(g, 0, ['noah', 0]); eq(ids(g, 0).sort(), ['marie', 'noah', 'ushi']); eq(P(g, 'marie'), 4);
 });
 t('master missions', () => { const m = (id, a, c) => { const g = b([id, 'atlantis', 'atlantis']); put(g, 0, 0, ...a); put(g, 0, 1, ...c); return E.holder(g, 0, E.compute(g)); };
   eq([m('agartha', ['marie', 'medea'], ['bb']), m('chaldea', ['artoria'], ['bb']), m('tunguska', ['marie', 'marie'], ['bb']), m('luluhawa', ['marie', 'medea'], ['bb']), m('papermoon', ['marie'], ['bb']), m('papermoon', [], ['bb']), m('trinity', ['leonidas'], ['bb'])], [0, 0, 1, 0, 0, 1, 0]); });

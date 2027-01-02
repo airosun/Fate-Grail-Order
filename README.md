@@ -52,6 +52,7 @@ Name each file as listed below, as png, jpg or webp. Capitals, spaces, accents a
 | 13 | Robin Hood | Robin Hood |
 | 14 | Atalanta | Atalanta |
 | 21 | Leonidas I | Leonidas I |
+| 22 | Romulus | Romulus |
 | 23 | Medusa | Medusa |
 | 24 | Georgios | Georgios |
 | 25 | Edward Teach | Edward Teach |
@@ -74,6 +75,7 @@ Name each file as listed below, as png, jpg or webp. Capitals, spaces, accents a
 | 59 | Jeanne d’Arc | Jeanne dArc |
 | 62 | Tamamo-no-Mae | Tamamo-no-Mae |
 | 65 | Francis Drake | Francis Drake |
+| 71 | Diarmuid Ua Duibhne | Diarmuid Ua Duibhne |
 | 74 | Nursery Rhyme | Nursery Rhyme |
 | 75 | Jack the Ripper | Jack the Ripper |
 | 76 | Mordred | Mordred |
@@ -94,6 +96,7 @@ Name each file as listed below, as png, jpg or webp. Capitals, spaces, accents a
 | 116 | Ibaraki-Douji | Ibaraki-Douji |
 | 117 | Fuuma Kotarou | Fuuma Kotarou |
 | 118 | Ozymandias | Ozymandias |
+| 119 | Artoria Pendragon (Lancer) | Artoria Pendragon Lancer |
 | 120 | Nitocris | Nitocris |
 | 123 | Gawain | Gawain |
 | 150 | Merlin | Merlin |
@@ -103,20 +106,35 @@ Name each file as listed below, as png, jpg or webp. Capitals, spaces, accents a
 | 199 | Semiramis | Semiramis |
 | 203 | Avicebron | Avicebron |
 | 206 | Achilles | Achilles |
+| 207 | Chiron | Chiron |
+| 226 | Xiang Yu | Xiang Yu |
 | 229 | Qin Shi Huang | Qin Shi Huang |
+| 230 | Yu Mei-ren | Yu Mei-ren |
+| 231 | Red Hare | Red Hare |
 | 235 | Li Shuwen (Assassin) | Li Shuwen Assassin |
 | 238 | Kingprotea | Kingprotea |
 | 239 | Kama | Kama |
 | 302 | Senji Muramasa | Senji Muramasa |
+| 303 | Taira-no-Kagekiyo | Taira-no-Kagekiyo |
+| 305 | Amor (Caren) | Amor Caren |
 | 309 | Morgan | Morgan |
+| 310 | Barghest | Barghest |
 | 311 | Baobhan Sith | Baobhan Sith |
 | 312 | Mélusine | Melusine |
 | 318 | Anastasia & Viy | Anastasia Viy |
+| 320 | Leonardo da Vinci (Ruler) | Leonardo da Vinci Ruler |
+| 361 | Ortlinde | Ortlinde |
+| 365 | Huyan Zhuo | Huyan Zhuo |
+| 370 | Nitocris (Alter) | Nitocris Alter |
+| 373 | Kukulkan | Kukulkan |
 | 375 | Takasugi Shinsaku | Takasugi Shinsaku |
 | 376 | Larva/Tiamat | LarvaTiamat |
 | 378 | Locusta | Locusta |
+| 395 | Sugitani Zenjubou | Sugitani Zenjubou |
+| 452 | Nemo/Noah | NemoNoah |
+| 453 | Kawakami Gensai | Kawakami Gensai |
 
-These also have art slots, and use a drawn symbol or the original servant's art until then: Melusine Albion, Persona, Sea Horror, Fuuma Ninja, Golem, Dragon Tooth Warrior, Soldier, Wyvern, Piglet.
+These also have art slots, and use a drawn symbol or the original servant's art until then: Melusine Albion, Persona, Sea Horror, Fuuma Ninja, Golem, Dragon Tooth Warrior, Soldier, Wyvern, Piglet, Valkyrie.
 
 | Location | File name | Now showing |
 | --- | --- | --- |

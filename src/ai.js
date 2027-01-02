@@ -30,6 +30,7 @@ function score(g, i, slot) {
   const pays = [...P.hand, ...P.deck].map(c => c.id);
   if (pays.includes('gil') && P.pile.length) v += 0.03 * Math.max(...P.pile.map(c => c.mod + 5));
   for (const st of g.stages) for (const c of st.side[i]) if (c.id === 'protea' && !c.muted) v += 0.09 * left;   // still growing
+  v += 0.08 * left * (P.sun || 0);
   // keep room for the expensive cards still to come: a full side early on is worth less
   if (left > 0) for (const st of g.stages) { const free = 4 - st.side[i].length; v -= slot * Math.max(0, Math.min(left, 3) - free); }
   return v + 0.05 * P.hand.length + 0.09 * P.bonus + 0.03 * P.charge + (left > 0 && P.hand.some(c => c.id === 'qin') ? 0.05 * Math.min(4, P.left) : 0);
